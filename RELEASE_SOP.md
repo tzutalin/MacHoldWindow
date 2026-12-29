@@ -14,6 +14,22 @@ A coding agent can follow this end to end. Steps marked **(ask first)** are publ
 | GitHub auth | `export GH_TOKEN=$(gh auth token --user tzutalin)`. Push over HTTPS with that token (SSH keys on this Mac belong to another account). |
 | Notary profile | `holdwindow-notary` in `~/Library/Keychains/login.keychain-db` |
 | App Store app password | `APP_PASSWORD` in a git-ignored `secrets.env` (or the environment). Never print or commit it. |
+| App Store Connect (ASC) app record | SKU `holdwindow-mac`, primary language English (U.S.), platform macOS. The numeric Apple ID goes in `ASC_APP_ID`. |
+
+Environment variables (names only; values never go in the repo, logs or reports):
+
+| Name | Used by | Meaning |
+|---|---|---|
+| `APP_PASSWORD` | `upload-mas.sh`, `altool`, `notarytool store-credentials` | App-specific password for the Apple ID |
+| `APPLE_ID` | `upload-mas.sh` | Apple ID e-mail (default `tzu.ta.lin@gmail.com`) |
+| `ASC_APP_ID` | `upload-mas.sh` | Numeric Apple ID of the ASC app record |
+| `SIGN_IDENTITY` | `bundle.sh` | Local dev signing identity (default `Apple Development`) |
+| `DEVID_SHA1` | `dmg.sh` | SHA-1 of the Developer ID Application identity, if auto-detect is ambiguous |
+| `NOTARY_PROFILE`, `NOTARY_KEYCHAIN` | `dmg.sh` | Notary keychain profile (default `holdwindow-notary`) and keychain path |
+| `GH_TOKEN` | `gh` | GitHub token from `gh auth token --user tzutalin` |
+| `CUA_SESSION` | `vm_cua.sh` | Your own cua session label (section 13) |
+
+If `APP_PASSWORD` is not in the shell, source a secrets file without echoing it: `set -a; . <path>/secrets.env; set +a`. Report only exit codes and status lines.
 
 ## 1. Prerequisites
 
@@ -38,6 +54,8 @@ make test                      # all Swift Testing tests pass
 make lint                      # advisory; don't introduce new warnings in files you touched
 gitleaks git --no-banner .     # no leaks
 ```
+
+Do this before upload: one upload per build number, and a build number can never be reused (section 6).
 
 ## 4. Security and compliance
 
@@ -74,6 +92,13 @@ make dmg        # re-sign unsandboxed, notarize, staple → dist/HoldWindow-<ver
 
 In the VM, deploy the **sandboxed** app (`build/HoldWindow.xcarchive/Products/Applications/HoldWindow.app`, or the MAS-signed app re-signed with Developer ID plus the same entitlements). Add it with **+** in Accessibility, then confirm a frame can adopt and move a TextEdit window. If AX calls fail under the sandbox, do **not** submit; report it as a blocker.
 
+**Still unverified as of 1.0.0 (build 1):**
+
+- Accessibility in the sandboxed MAS build after a manual **+** grant. The setup guide cannot trigger the prompt in a sandbox, so this is the main risk for review.
+- The ScreenCaptureKit pin mirror under the sandbox (Screen Recording grant, then Quit & Reopen, then a covered pinned window shows the live view).
+
+Until both are checked in the VM, an upload is fine (it only delivers a build), but do not press Submit for Review.
+
 ## 8. Signing and notarization checks
 
 ```sh
@@ -94,21 +119,88 @@ git -c credential.helper= -c "credential.helper=!f(){ echo username=tzutalin; ec
 
 ## 10. Publish
 
-1. **GitHub release (ask first):**
-   `git tag v<version> && <push the tag as above>`
-   `gh release create v<version> dist/HoldWindow-<version>.dmg dist/HoldWindow-<version>.dmg.sha256 -R tzutalin/MacHoldWindow --title "HoldWindow <version>" --notes-file <notes>`
-2. **Website:** pushing `main` redeploys Pages. Then run `make site-check`.
-3. **App Store upload (ask first):** `make upload-mas` (needs `ASC_APP_ID` = the app's numeric Apple ID and `APP_PASSWORD`). An upload only delivers the build. Apple processes it in 10–30 minutes and sends an email.
-4. **App Store Connect** (browser, ego-browser):
-   - Distribution › macOS › the version (create `<version>` with + if needed).
-   - For **every** locale: What's New, Keywords, Promotional text and Description from `packaging/app-store/metadata.md`.
-   - App Information: Subtitle (localized), Privacy Policy URL, category.
-   - Add Build.
-   - App Review Information: paste the notes from `packaging/app-store/review-notes.md`; sign-in not required; contact info.
-   - Save.
-5. **Submit for Review (ask first).** Then track the status: *Waiting for Review* → *In Review* → *Ready for Distribution*. Never call it published before ASC shows **Ready for Distribution** and the App Store page loads.
+Uploaded, submitted and published are three different states. Report only the one you verified.
 
-Uploaded, submitted and published are three different states; report the one that was verified.
+### 10.1 App Store Connect app record (one time)
+
+An upload needs an app record. Check whether it exists, using the same credentials as the upload:
+
+```sh
+set -a; . <path>/secrets.env; set +a
+xcrun altool --list-apps -t macos -u "${APPLE_ID:-tzu.ta.lin@gmail.com}" -p @env:APP_PASSWORD | grep -i -B3 -A3 com.tzutalin.HoldWindow
+```
+
+If the bundle id is listed, note its `ID`; that is `ASC_APP_ID`. If nothing matches, a human must create the record in the browser. `altool` can't create apps, and no ASC API key is configured. Don't automate the browser for this.
+
+1. Make sure the bundle id exists: developer.apple.com › Certificates, IDs & Profiles › Identifiers (Xcode usually registers it during `make archive` with `-allowProvisioningUpdates`).
+2. https://appstoreconnect.apple.com › Apps › **+** › **New App**:
+   - Platforms: **macOS**
+   - Name: `HoldWindow`
+   - Primary language: **English (U.S.)**
+   - Bundle ID: `com.tzutalin.HoldWindow`
+   - SKU: `holdwindow-mac`
+   - User access: Full Access
+3. Open the app › App Information. Copy the numeric **Apple ID** (shown as "Apple ID" in the General Information box). That is `ASC_APP_ID`.
+
+### 10.2 Upload the build
+
+```sh
+make test && make archive                 # build/export-mas/HoldWindow.pkg, private-API check runs inside
+scripts/check-private-api.sh build/HoldWindow.xcarchive/Products/Applications/HoldWindow.app
+set -a; . <path>/secrets.env; set +a
+export ASC_APP_ID=<numeric Apple ID>
+make upload-mas                           # runs altool --upload-package
+```
+
+`ASC_APP_ID` and `APP_PASSWORD` must be set. Success ends with `uploaded <version> (<build>)` and altool reports no errors. A failure such as `DUPLICATE` or "bundle version already used" means raise the build number (section 6) and archive again.
+
+**Verify:** Apple processes the build in 10 to 30 minutes and e-mails the result. Then check ASC › the app › **TestFlight** › macOS builds: the build shows *Processing*, then it is usable. Invalid-binary e-mails arrive here too. Don't treat the upload as done until the build appears.
+
+Also run `make dmg` to refresh `dist/HoldWindow-<version>.dmg` (notarize and staple). It uses the keychain profile from section 1.
+
+### 10.3 TestFlight (optional smoke test)
+
+TestFlight for macOS: ASC › TestFlight. Add yourself as an internal tester (no review needed for internal testing). Install from the TestFlight app on a Mac and run the sandbox check in section 7. Export compliance: the app uses no non-exempt encryption (`ITSAppUsesNonExemptEncryption` is false in Info.plist), so answer that prompt accordingly if it appears.
+
+### 10.4 GitHub release and website **(ask first)**
+
+1. `git tag v<version>`, then push the tag as in section 9.
+   `gh release create v<version> dist/HoldWindow-<version>.dmg dist/HoldWindow-<version>.dmg.sha256 -R tzutalin/MacHoldWindow --title "HoldWindow <version>" --notes-file <notes>`
+2. Pushing `main` redeploys Pages. Then run `make site-check`.
+
+### 10.5 Fill in the version page
+
+In ASC › Distribution › macOS › the version (create `<version>` with **+** if needed), fill in every locale from `packaging/app-store/metadata.md` (the source of truth; the table below is a summary):
+
+| Locale | Subtitle | Keywords | What's New (1.0.0) |
+|---|---|---|---|
+| en-US (primary) | Pin & frame any app window | window,manager,always on top,float,pin,snap,resize,layout,organizer,tile,picture,overlay,menu bar | First release. Create frames, drag any app's window in, pin it on top, move and resize it together, and make full screen fill the frame. |
+| zh-Hant | 視窗釘選置頂與框架管理 | 視窗,管理,置頂,釘選,浮動,分割,調整大小,排列,選單列,效率,多工,畫面 | 首次發佈。建立框架、拖入任何 App 的視窗、釘選置頂、一起移動與調整大小，全螢幕會填滿框架。 |
+| zh-Hans | 窗口置顶固定与框架管理 | 窗口,管理,置顶,固定,悬浮,分屏,调整大小,排列,菜单栏,效率,多任务,工具 | 首次发布。创建框架、拖入任何应用的窗口、置顶固定、一起移动和调整大小，全屏会填满框架。 |
+| ja | ウインドウを固定・最前面に | ウィンドウ,管理,最前面,固定,フロート,リサイズ,配置,整理,メニューバー | 初回リリース。フレームを作成し、任意のアプリのウインドウを入れて最前面に固定、一緒に移動・リサイズでき、フルスクリーンはフレームに収まります。 |
+
+Name is `HoldWindow` in every locale. Also paste each locale's Promotional text and Description from `metadata.md`. Limits: name and subtitle 30 characters, keywords 100 bytes (comma-separated, no spaces after commas, no words already in the name or subtitle), promotional text 170.
+
+Fixed fields:
+
+- Category: Productivity (primary), Utilities (secondary). Price: Free. Age rating: 4+. Copyright `2026 TzuTa Lin`.
+- Support URL `https://tzutalin.github.io/MacHoldWindow/support.html`, Marketing URL `https://tzutalin.github.io/MacHoldWindow/`, Privacy Policy URL `https://tzutalin.github.io/MacHoldWindow/privacy.html`.
+- App Privacy: **Data Not Collected**.
+- Availability: all countries except China mainland (section 12).
+
+**Screenshots (macOS):** 1 to 10 per locale, PNG or JPEG, no alpha, 16:10 only. Accepted sizes: **2880×1800**, **2560×1600**, **1440×900**, **1280×800**. Use 2880×1800 as the master set and keep the same set for every locale unless the UI is localized. Put them in `packaging/app-store/screenshots/`, built from `docs/release-evidence/screenshots/` (section 14). Show: a frame holding a window, pin on top, a snap layout, the setup guide. Check for personal data before upload.
+
+Then:
+
+- Build: **Add Build** and pick the processed build.
+- App Review Information: paste `packaging/app-store/review-notes.md` into Notes; sign-in not required; contact TzuTa Lin, tzu.ta.lin@gmail.com, with a phone number.
+- Save. Do not press anything else.
+
+### 10.6 Submit for Review **(manual approval gate)**
+
+Stop here and ask the user. Show them: version, build number, the unverified items in section 7, and the screenshots. Submit only after an explicit "yes, submit" for this version. An agent must never submit on its own, and never creates a public release as part of an upload.
+
+After approval: **Add for Review**, then **Submit for Review**. Track the status: *Waiting for Review*, *In Review*, *Ready for Distribution*. Never call the app published before ASC shows **Ready for Distribution** and the App Store page loads.
 
 ## 11. Post-release checks
 
@@ -132,8 +224,8 @@ Environment
 - Lume VM: macos-dev
 - VM user: lume
 - Installation directory: ~/Applications/
-- CUA MCP target: cua-driver-vm
-- Host CUA target: cua-driver (do not use for app testing).
+- CUA MCP target: cua-driver-vm (the in-VM cua-driver, driven through `vm_cua.sh`)
+- Host CUA target: cua-driver. Never use it for app testing.
 
 Workflow
 
@@ -154,11 +246,22 @@ Helper scripts (lume-vm-app-test skill, `~/.claude/skills/lume-vm-app-test/scrip
 HoldWindow specifics:
 - The Accessibility grant in the VM needs the VM user's password typed into a secure dialog. cua cannot type it, so a human must, through `lume attach macos-dev`. The grant follows the signing identity, so it survives redeploys of the same Developer ID build.
 - Never run GUI automation against the host desktop (CLAUDE.md working rules).
+- Check first that no other session is using the VM (for example recording a demo). Don't touch a VM someone else is driving.
+
+VM tips:
+
+- The VNC pointer resets on each `vncdo` call, so always `move` before `click`.
+- `vncdo drag` hangs. Use `mousedown`, `move`, `mouseup` instead.
+- `osascript` over ssh hangs on an Automation prompt. Don't use it.
+- Use your own cua session label (`export CUA_SESSION=<unique label>` or `vm_cua.sh -s <label>`). Another session may end the default one.
+- Sandboxed builds aren't added to Accessibility automatically. Open System Settings › Privacy & Security › Accessibility and add the app with **+**.
+- Screen Recording (for the pin mirror) only takes effect after **Quit & Reopen**.
+- Deploy with `~/.claude/skills/lume-vm-app-test/scripts/vm_deploy_app.sh <path to .app>`; the app lands in `~/Applications/` as user `lume`.
 
 ## 14. Release evidence
 
 Under `docs/release-evidence/` (published with the site, so only public-safe content):
-- `screenshots/`: numbered workflow shots. These also feed the website and the App Store screenshots: 16:10, 2880×1800 or 1440×900, in `packaging/app-store/screenshots/`.
+- `screenshots/`: numbered workflow shots. These also feed the website and the App Store screenshots: 16:10 only: 2880×1800, 2560×1600, 1440×900 or 1280×800, in `packaging/app-store/screenshots/` (section 10.5).
 - `videos/holdwindow-demo.mp4`: the E2E walkthrough, embedded on the landing page.
 - `test-reports/`, `security-reports/`.
 
