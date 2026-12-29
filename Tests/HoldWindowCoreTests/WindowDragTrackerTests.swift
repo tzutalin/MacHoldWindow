@@ -39,3 +39,28 @@ private let t = [DropTarget(id: id, body: CGRect(x: 0, y: 0, width: 400, height:
     k.dragged(windowOrigin: .zero); k.dragged(windowOrigin: CGPoint(x: 80, y: 0))
     #expect(k.hoverTarget(cursor: CGPoint(x: 200, y: 200), targets: both) == id2)
 }
+
+// A drop from another app onto an empty frame that HoldWindow couldn't read:
+// without Accessibility, ask for help instead of silently doing nothing.
+private let inside = CGPoint(x: 50, y: 50)
+
+@Test func untrustedDropOnFrameNeedsAccessibility() {
+    #expect(WindowDragTracker.needsAccessibility(started: true, ownGesture: false, hasWindow: false,
+                                                  trusted: false, cursor: inside, targets: t) == id)
+}
+
+@Test func trustedOrReadableDropNeverAsks() {
+    #expect(WindowDragTracker.needsAccessibility(started: true, ownGesture: false, hasWindow: false,
+                                                  trusted: true, cursor: inside, targets: t) == nil)
+    #expect(WindowDragTracker.needsAccessibility(started: true, ownGesture: false, hasWindow: true,
+                                                  trusted: false, cursor: inside, targets: t) == nil)
+}
+
+@Test func ownOrOutsideOrClickNeverAsks() {
+    #expect(WindowDragTracker.needsAccessibility(started: true, ownGesture: true, hasWindow: false,
+                                                  trusted: false, cursor: inside, targets: t) == nil)
+    #expect(WindowDragTracker.needsAccessibility(started: true, ownGesture: false, hasWindow: false,
+                                                  trusted: false, cursor: CGPoint(x: 900, y: 900), targets: t) == nil)
+    #expect(WindowDragTracker.needsAccessibility(started: false, ownGesture: false, hasWindow: false,
+                                                  trusted: false, cursor: inside, targets: t) == nil)
+}

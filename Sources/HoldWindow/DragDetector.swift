@@ -45,8 +45,19 @@ final class DragDetector {
             let target = tracker.mouseUp(cursor: p, targets: targets)
             let window = captured
             log.debug("drop: started=\(self.gestureStarted) own=\(self.ownGesture) captured=\(window != nil) moving=\(moving) target=\(target != nil)")
+            let blocked = WindowDragTracker.needsAccessibility(
+                started: gestureStarted, ownGesture: ownGesture, hasWindow: window != nil,
+                trusted: PermissionGate.isTrusted, cursor: p, targets: targets)
             setHighlight(nil)
             reset()
+            if let blocked {
+                // The drop can't work without Accessibility: say so on the frame and open
+                // the guide, whose "Open System Settings" goes straight to the right pane.
+                log.info("drop on a frame without Accessibility: showing the setup guide")
+                frames().first { $0.id == blocked }?.showError("Turn on Accessibility for HoldWindow to drag windows in")
+                PermissionGate.showGuide()
+                return
+            }
             guard let target, let window else { return }
             // One main-queue turn later, so a source frame releases this window first.
             DispatchQueue.main.async { [weak self] in self?.adopt(window, into: target) }
