@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://tzutalin.github.io/MacHoldWindow/sitemap.xml

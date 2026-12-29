@@ -1,0 +1,14 @@
+.build/
+build/
+.swiftpm/
+.superpowers/
+dist/
+packaging/*.xcodeproj/
+.serena/
+.superpower/
+docs/superpowers/
+.env
+*.p8
+secrets.env
+.DS_Store
+xcuserdata/
