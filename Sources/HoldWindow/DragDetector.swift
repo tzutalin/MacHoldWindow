@@ -27,7 +27,10 @@ final class DragDetector {
         switch event {
         case .down(let p):
             reset()
-            ownGesture = NSApp.windows.contains { $0.isVisible && $0.frame.contains(p) }
+            // Ours only if our window is the one actually hit: another app's title
+            // bar lying over a frame or the guide must still be draggable in.
+            let hit = NSWindow.windowNumber(at: p, belowWindowWithWindowNumber: 0)
+            ownGesture = NSApp.window(withWindowNumber: hit) != nil
         case .dragged(let p):
             guard !ownGesture else { return }
             if !gestureStarted {

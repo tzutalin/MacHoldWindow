@@ -92,12 +92,14 @@ make dmg        # re-sign unsandboxed, notarize, staple → dist/HoldWindow-<ver
 
 In the VM, deploy the **sandboxed** app (`build/HoldWindow.xcarchive/Products/Applications/HoldWindow.app`, or the MAS-signed app re-signed with Developer ID plus the same entitlements). Add it with **+** in Accessibility, then confirm a frame can adopt and move a TextEdit window. If AX calls fail under the sandbox, do **not** submit; report it as a blocker.
 
-**Still unverified as of 1.0.0 (build 1):**
+**Result for 1.0.0 (build 1), 2026-12-29, macOS 26 VM: BLOCKER, do not submit.**
 
-- Accessibility in the sandboxed MAS build after a manual **+** grant. The setup guide cannot trigger the prompt in a sandbox, so this is the main risk for review.
-- The ScreenCaptureKit pin mirror under the sandbox (Screen Recording grant, then Quit & Reopen, then a covered pinned window shows the live view).
+- After removing the old entry with **−** and adding the sandboxed app with **+**, the guide turns green (`AXIsProcessTrusted` is true).
+- Every AX call to another app still fails. Adopt Window… shows "No windows" and drag-to-adopt logs `captured=false`. The kernel logs `Sandbox: HoldWindow(<pid>) deny(1) mach-lookup com.apple.axserver (per-pid)`.
+- Adding `com.apple.security.temporary-exception.mach-lookup.global-name = [com.apple.axserver]` does not change it: still denied.
+- The pin mirror was not reached, because nothing can be adopted.
 
-Until both are checked in the VM, an upload is fine (it only delivers a build), but do not press Submit for Review.
+The App Sandbox blocks an app that controls other apps' windows. Until a sandbox-compatible path is proven in the VM, distribute the Developer ID DMG only; an upload to App Store Connect would only deliver a build that can't work.
 
 ## 8. Signing and notarization checks
 
@@ -278,6 +280,6 @@ Update `README.md`, `CLAUDE.md` (AGENTS.md is a symlink to it), this SOP and `pa
 | `No Keychain password item found for profile` | Add `--keychain ~/Library/Keychains/login.keychain-db`, or store the profile again (section 1) |
 | `codesign: ambiguous` for Developer ID | The identity is in the keychain twice. `dmg.sh` signs by SHA-1, or set `DEVID_SHA1` |
 | HoldWindow missing from the Accessibility list | It's a sandboxed build. Add it with +, or use the DMG build |
-| The grant stops working after a rebuild | Switch HoldWindow off and on in Accessibility (the signature changed) |
+| The grant stops working after a rebuild | Remove HoldWindow with − in Accessibility and add it again with + (the signature changed; off/on is not enough across certificates) |
 | altool `DUPLICATE` / bundle version used | Raise `CFBundleVersion` / `CURRENT_PROJECT_VERSION` |
 | Export can't find a profile | `archive.sh` uses `-allowProvisioningUpdates`; Xcode must be signed in |

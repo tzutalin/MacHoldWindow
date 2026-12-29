@@ -41,7 +41,7 @@ The launch hooks and the Debug menu are compiled only in DEBUG builds (`#if DEBU
 
 ## Signing and the Accessibility permission
 
-The Accessibility (TCC) grant is tied to the code signature. `bundle.sh` signs with `SIGN_IDENTITY`, which defaults to `"Apple Development"`. Keep that identity stable, or every rebuild loses the grant. If the grant stops working after a rebuild, switch HoldWindow off and on again in System Settings → Privacy & Security → Accessibility. Nothing that moves windows works without the grant.
+The Accessibility (TCC) grant is tied to the code signature. `bundle.sh` signs with `SIGN_IDENTITY`, which defaults to `"Apple Development"`. Keep that identity stable, or every rebuild loses the grant. If the grant stops working after a rebuild (the guide says "Waiting" although the switch is on), remove HoldWindow with "−" in System Settings → Privacy & Security → Accessibility and add it again with "+". Switching it off and on is not enough when the signing certificate changed (Apple Development ↔ Developer ID). Nothing that moves windows works without the grant.
 
 ## Architecture
 

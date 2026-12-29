@@ -235,7 +235,7 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
         help.setViews([
             helpTitle,
             small("• HoldWindow isn't in the list: click + below the list and choose HoldWindow.app (Show HoldWindow.app opens its folder)."),
-            small("• The switch is already on but this still says waiting: switch HoldWindow off and on again. This happens after the app is updated."),
+            small("• The switch is already on but this still says waiting: select HoldWindow, remove it with −, then add it again with + and turn it on. This happens after the app is updated."),
         ], in: .top)
         help.orientation = .vertical
         help.alignment = .leading
