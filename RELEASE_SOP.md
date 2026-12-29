@@ -258,6 +258,10 @@ VM tips:
 - Use your own cua session label (`export CUA_SESSION=<unique label>` or `vm_cua.sh -s <label>`). Another session may end the default one.
 - Sandboxed builds aren't added to Accessibility automatically. Open System Settings › Privacy & Security › Accessibility and add the app with **+**.
 - Screen Recording (for the pin mirror) only takes effect after **Quit & Reopen**.
+- On macOS 26 the first live mirror shows a system prompt: "HoldWindow is requesting to bypass the system private window picker". This is the OS's standard prompt for apps that use ScreenCaptureKit directly. Click **Allow**. It is expected, not a defect.
+- To test Gatekeeper the way a downloader sees it, keep the quarantine flag on the copied DMG (`xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" <dmg>`). The app then runs App-Translocated on first launch, which is normal.
+- A hovered green button opens the tiling popover. To test native full screen, use Ctrl-Cmd-F or **Full Screen › Entire Screen**.
+- The VM may have no outbound network (`curl` returns 000). For Help links, check that Safari opens the right URL in its address bar, and check the page itself from the host.
 - Deploy with `~/.claude/skills/lume-vm-app-test/scripts/vm_deploy_app.sh <path to .app>`; the app lands in `~/Applications/` as user `lume`.
 
 ## 14. Release evidence
