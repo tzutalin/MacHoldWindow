@@ -1,17 +1,23 @@
 # HoldWindow
 
-Give your app windows a home. HoldWindow is a macOS menu-bar app that creates **frames**: borderless panels with a thin handle bar. Drag any app's window into a frame and the window stays locked to it. Move or resize the frame and the window follows. Pin the frame and it floats above other windows. Click the window's green full-screen button and it fills the frame instead of taking over a Space.
+Give your app windows a home. HoldWindow is a macOS menu-bar app that creates **frames**: borderless panels with a thin handle bar. Drag any app's window into a frame and the window stays locked to it. Move or resize the frame and the window follows. Pin the frame and its bar floats above other windows. Click the window's green full-screen button and it fills the frame instead of taking over a Space.
 
 Website: https://tzutalin.github.io/MacHoldWindow/ · [Privacy](https://tzutalin.github.io/MacHoldWindow/privacy.html) · [Support / report a bug](https://tzutalin.github.io/MacHoldWindow/support.html)
 
-![HoldWindow setup](docs/release-evidence/screenshots/01-setup-guide.png)
+[![Watch the HoldWindow demo](docs/assets/demo-poster.jpg)](https://tzutalin.github.io/MacHoldWindow/assets/holdwindow-demo.mp4)
+
+**[▶ Watch the demo video](https://tzutalin.github.io/MacHoldWindow/assets/holdwindow-demo.mp4)** (90 s, recorded in a macOS 26 VM): create a frame, drag TextEdit into it, move and resize it, pin it, and click full screen to fill the frame.
+
+| Window held in a frame | Menu-bar menu | Hover tips | First-run setup |
+|---|---|---|---|
+| ![](docs/assets/shot-holding.jpg) | ![](docs/assets/shot-menu.jpg) | ![](docs/assets/shot-tip.jpg) | ![](docs/release-evidence/screenshots/01-setup-guide.png) |
 
 ## Features
 
 - **New Frame** from the menu-bar icon, then drag it anywhere by its bar and resize it with the grip at the right end of the bar.
 - **Drag to adopt:** drag a window over an empty frame and release; the window snaps into it. You can also use **Adopt Window…** from the menu.
 - **Two-way sync:** move or resize the frame or the window and the other follows. Drag the window out of its frame to release it.
-- **Pin on top:** a pinned frame keeps its window above other apps' windows, without stealing focus.
+- **Pin on top:** a pinned frame's bar floats above other windows, and clicking the bar brings its window back to the front. HoldWindow never steals focus on its own.
 - **Full screen fits the frame:** the window's full-screen button fills the frame instead.
 - Only windows you put in a frame are controlled. HoldWindow collects no data and makes no network requests.
 

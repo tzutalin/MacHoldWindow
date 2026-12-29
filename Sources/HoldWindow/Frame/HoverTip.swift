@@ -63,8 +63,11 @@ enum HoverTip {
         weak var view: NSView?
         let text: @MainActor () -> String
         init(view: NSView, text: @escaping @MainActor () -> String) { self.view = view; self.text = text }
-        @objc func mouseEntered(with event: NSEvent) { HoverTip.entered(self) }
-        @objc func mouseExited(with event: NSEvent) { HoverTip.exited(self) }
+        // Explicit selectors: on a plain NSObject, Swift would export these as
+        // `mouseEnteredWith:` / `mouseExitedWith:`, and NSTrackingArea's
+        // `mouseExited:` would raise "unrecognized selector".
+        @objc(mouseEntered:) func mouseEntered(with event: NSEvent) { HoverTip.entered(self) }
+        @objc(mouseExited:) func mouseExited(with event: NSEvent) { HoverTip.exited(self) }
     }
 }
 

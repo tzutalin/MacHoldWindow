@@ -15,7 +15,7 @@ Limits: Name ≤ 30 · Subtitle ≤ 30 · Keywords ≤ 100 bytes, comma-separate
 - **Name:** HoldWindow
 - **Subtitle:** Pin & frame any app window
 - **Keywords:** window,manager,always on top,float,pin,snap,resize,layout,organizer,tile,picture,overlay,menu bar
-- **Promotional text:** Drag any window into a frame and it stays put. Pin it above everything, move it anywhere, and full screen fills the frame.
+- **Promotional text:** Drag any window into a frame and it stays put. Pin it on top, move it anywhere, and full screen fills the frame.
 - **What's New (1.0.0):** First release. Create frames, drag any app's window in, pin it on top, move and resize it together, and make full screen fill the frame.
 - **Description:**
 
@@ -24,7 +24,7 @@ Limits: Name ≤ 30 · Subtitle ≤ 30 · Keywords ≤ 100 bytes, comma-separate
   HoldWindow lives in your menu bar and creates frames: light panels with a handle bar. Drag any app's window onto a frame and it snaps in, taking the frame's size and position. From then on the window and the frame move together.
 
   • Drag to adopt: drop a window on an empty frame, or use Adopt Window… from the menu.
-  • Pin on top: a pinned frame keeps its window above other apps without stealing focus.
+  • Pin on top: a pinned frame's bar floats above other windows; click the bar to bring its window back to the front.
   • Move and resize: drag the frame by its bar or resize it with the grip at the end of the bar, and the window follows.
   • Full screen fits the frame: the green full-screen button fills the frame instead of moving the app to its own Space.
   • Let go any time: drag the window out of its frame to release it.
@@ -45,7 +45,7 @@ Limits: Name ≤ 30 · Subtitle ≤ 30 · Keywords ≤ 100 bytes, comma-separate
   HoldWindow 常駐在選單列，可以建立「框架」：帶有把手列的輕量面板。把任何 App 的視窗拖到框架上，它就會吸附進去，套用框架的大小與位置，之後視窗與框架會一起移動。
 
   • 拖曳收納：把視窗放到空的框架上，或從選單使用「Adopt Window…」。
-  • 釘選置頂：釘選的框架會讓視窗維持在其他 App 之上，而且不會搶走焦點。
+  • 釘選置頂：釘選後框架的工具列會浮在其他視窗之上，點一下工具列就能把視窗帶回最前面。
   • 移動與縮放：拖曳框架的把手列或用把手列尾端的握把調整大小，視窗會跟著變動。
   • 全螢幕填滿框架：按下綠色全螢幕按鈕時，視窗會填滿框架，而不是另開一個空間。
   • 隨時放開：把視窗拖出框架即可解除。
@@ -66,7 +66,7 @@ Limits: Name ≤ 30 · Subtitle ≤ 30 · Keywords ≤ 100 bytes, comma-separate
   HoldWindow 常驻在菜单栏，可以创建“框架”：带有把手栏的轻量面板。把任何应用的窗口拖到框架上，它就会吸附进去，采用框架的大小和位置，之后窗口与框架会一起移动。
 
   • 拖拽收纳：把窗口放到空框架上，或从菜单使用“Adopt Window…”。
-  • 置顶固定：固定的框架会让窗口保持在其他应用之上，而且不会抢走焦点。
+  • 置顶固定：固定后框架的工具栏会浮在其他窗口之上，点一下工具栏就能把窗口带回最前面。
   • 移动与缩放：拖动框架的把手栏或用把手栏末端的握把调整大小，窗口会跟着变化。
   • 全屏填满框架：点击绿色全屏按钮时，窗口会填满框架，而不是另开一个空间。
   • 随时放开：把窗口拖出框架即可解除。
@@ -87,7 +87,7 @@ Limits: Name ≤ 30 · Subtitle ≤ 30 · Keywords ≤ 100 bytes, comma-separate
   HoldWindow はメニューバーに常駐し、ハンドルバー付きの軽いパネル「フレーム」を作成します。任意のアプリのウインドウをフレームにドラッグすると吸い付くように収まり、フレームのサイズと位置になります。以降、ウインドウとフレームは一緒に動きます。
 
   • ドラッグで収納：空のフレームにウインドウをドロップ、またはメニューの「Adopt Window…」。
-  • 最前面に固定：ピン留めしたフレームのウインドウは、フォーカスを奪わずに他のアプリより手前に表示されます。
+  • 最前面に固定：ピン留めしたフレームのバーは他のウインドウより手前に表示され、バーをクリックするとウインドウが最前面に戻ります。
   • 移動とリサイズ：フレームのバーをドラッグ、またはバー右端のグリップでリサイズすると、ウインドウも追従します。
   • フルスクリーンはフレームいっぱいに：緑のフルスクリーンボタンで、別の操作スペースではなくフレームいっぱいに広がります。
   • いつでも解除：ウインドウをフレームの外にドラッグすると解除されます。

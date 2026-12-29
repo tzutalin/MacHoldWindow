@@ -19,3 +19,14 @@ import Testing
     var g = FullScreenGate()
     #expect(g.observed(isFullScreen: true) == .exitFullScreen)
 }
+
+// macOS ignores an exit request made during the enter animation, so the gate
+// must ask again while the window stays full screen.
+@Test func retriesExitWhileStillFullScreen() {
+    var g = FullScreenGate(); _ = g.observed(isFullScreen: true)
+    #expect(g.observed(isFullScreen: true) == .none)
+    #expect(g.observed(isFullScreen: true) == .none)
+    #expect(g.observed(isFullScreen: true) == .exitFullScreen)
+    #expect(g.isTransitioning)
+    #expect(g.observed(isFullScreen: false) == .refitAfterExit)
+}

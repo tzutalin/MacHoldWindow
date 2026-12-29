@@ -130,8 +130,12 @@ final class HostedWindow {
         case .refitAfterExit:
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in
                 guard let self, !stopped else { return }
+                // The Space change hid the chrome while the window was on its
+                // full-screen Space; show it again (and allow the refit) now.
+                onVisibilityChange?()
                 refit()
                 try? WindowRaiser.raiseWithoutActivating(window)
+                frame?.bringChromeToFront()
             }
         }
     }

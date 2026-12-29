@@ -38,8 +38,10 @@ final class DragDetector {
             tracker.dragged(windowOrigin: captured?.frame?.origin)
             setHighlight(tracker.hoverTarget(cursor: p, targets: targets))
         case .up(let p):
+            let moving = tracker.isMovingWindow
             let target = tracker.mouseUp(cursor: p, targets: targets)
             let window = captured
+            log.debug("drop: started=\(self.gestureStarted) own=\(self.ownGesture) captured=\(window != nil) moving=\(moving) target=\(target != nil)")
             setHighlight(nil)
             reset()
             guard let target, let window else { return }
