@@ -43,6 +43,12 @@ The launch hooks and the Debug menu are compiled only in DEBUG builds (`#if DEBU
 
 The Accessibility (TCC) grant is tied to the code signature. `bundle.sh` signs with `SIGN_IDENTITY`, which defaults to `"Apple Development"`. Keep that identity stable, or every rebuild loses the grant. If the grant stops working after a rebuild (the guide says "Waiting" although the switch is on), remove HoldWindow with "−" in System Settings → Privacy & Security → Accessibility and add it again with "+". Switching it off and on is not enough when the signing certificate changed (Apple Development ↔ Developer ID). Nothing that moves windows works without the grant.
 
+If HoldWindow is missing from the list, or a hand-added row stays "Waiting":
+1. Delete any other `HoldWindow.app` copies with the same bundle id (`build/`, `dist/dmg-staging`, DerivedData). Unregister them with `lsregister -u <path>`, so that only `/Applications/HoldWindow.app` remains.
+2. Run `tccutil reset Accessibility com.tzutalin.HoldWindow` and relaunch the app.
+3. macOS shows its own "would like to control this computer" prompt. Click **Open System Settings** in that prompt.
+4. If the list still looks stale, quit and reopen System Settings. The row then appears, already switched on.
+
 ## Architecture
 
 There are two targets, split by testability:
