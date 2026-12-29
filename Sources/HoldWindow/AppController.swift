@@ -12,9 +12,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Back-to-front order.
     private(set) var frames: [FrameController] = []
     private var dragDetector: DragDetector?
-    private var activationID = 0
     private var reRaiseDisabled = false
-    private var deferredTokens: [AnyObject] = []
+    private var pinTimer: Timer?
     private var workspaceObservers: [NSObjectProtocol] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -183,13 +182,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func observeWorkspace() {
         let nc = NSWorkspace.shared.notificationCenter
-        workspaceObservers.append(nc.addObserver(
-            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
-        ) { [weak self] note in
-            let pid = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?
-                .processIdentifier ?? 0
-            MainActor.assumeIsolated { self?.appActivated(pid: pid) }
-        })
+        startPinTimer()
         for name in [NSWorkspace.activeSpaceDidChangeNotification,
                      NSWorkspace.didHideApplicationNotification,
                      NSWorkspace.didUnhideApplicationNotification] {
@@ -202,45 +195,46 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private func appActivated(pid: pid_t) {
-        activationID += 1
-        let id = activationID
-        guard !reRaiseDisabled else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
-            guard let self else { return }
-            for f in frames where f.isPinned && !f.isEmpty {
-                decideReRaise(f, activatedPID: pid, activationID: id, mouseDown: MouseMonitor.shared.isLeftButtonDown)
-            }
+    /// Polls the stacking order and re-raises pinned windows that something covers.
+    private func startPinTimer() {
+        let t = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.enforcePins() }
         }
+        RunLoop.main.add(t, forMode: .common)
+        pinTimer = t
     }
 
-    private func decideReRaise(_ f: FrameController, activatedPID: pid_t, activationID id: Int, mouseDown: Bool) {
-        guard !reRaiseDisabled, let h = f.hosted else { return }
-        let ctx = ReRaisePolicy.Context(
-            isPinned: f.isPinned, hostedPID: h.window.pid, activatedPID: activatedPID,
-            ownPID: ProcessInfo.processInfo.processIdentifier, mouseDown: mouseDown,
-            windowOnScreen: WindowCatalog.isOnScreen(h.window), activationID: id)
-        switch f.reRaise.decide(ctx) {
-        case .skip:
-            break
-        case .raise:
-            do {
-                try WindowRaiser.raiseWithoutActivating(h.window)
-                f.bringChromeToFront()
-            } catch .cannotComplete {
-                disableReRaise()
-            } catch {
-                log.error("re-raise failed: \(String(describing: error), privacy: .public)")
+    private func enforcePins() {
+        guard !reRaiseDisabled else { return }
+        let pinned = frames.filter { $0.isPinned && !$0.isEmpty }
+        guard !pinned.isEmpty else { return }
+        let pinnedWindows = pinned.compactMap { $0.hosted?.window }
+        let mouseDown = MouseMonitor.shared.isLeftButtonDown
+        let now = ProcessInfo.processInfo.systemUptime
+        for f in pinned {
+            guard let h = f.hosted, !h.isChromeHidden, let target = h.window.frame else { continue }
+            // Other pinned windows don't count, so two overlapping pins never fight.
+            let others = pinnedWindows.filter { !$0.isSameWindow(as: h.window) }
+            let covered = WindowCatalog.windowsAbove(h.window, ignoring: others)
+                .map { PinGuard.isCovered(target, byWindowsAbove: $0) } ?? false
+            switch f.pinGuard.tick(covered: covered, mouseDown: mouseDown, now: now) {
+            case .none:
+                break
+            case .raise:
+                do {
+                    try WindowRaiser.raiseWithoutActivating(h.window)
+                    f.bringChromeToFront()
+                } catch .cannotComplete {
+                    disableReRaise()
+                } catch {
+                    log.error("re-raise failed: \(String(describing: error), privacy: .public)")
+                }
+            case .showMirror:
+                log.info("pinned window still covered; showing live mirror")
+                f.showMirror()
+            case .hideMirror:
+                f.hideMirror()
             }
-        case .deferUntilMouseUp:
-            var token: AnyObject?
-            token = MouseMonitor.shared.subscribe { [weak self, weak f] event in
-                guard case .up = event, let self else { return }
-                deferredTokens.removeAll { $0 === token }
-                token = nil
-                if let f { decideReRaise(f, activatedPID: activatedPID, activationID: id, mouseDown: false) }
-            }
-            if let token { deferredTokens.append(token) }
         }
     }
 

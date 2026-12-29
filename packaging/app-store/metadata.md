@@ -24,12 +24,13 @@ Limits: Name ≤ 30 · Subtitle ≤ 30 · Keywords ≤ 100 bytes, comma-separate
   HoldWindow lives in your menu bar and creates frames: light panels with a handle bar. Drag any app's window onto a frame and it snaps in, taking the frame's size and position. From then on the window and the frame move together.
 
   • Drag to adopt: drop a window on an empty frame, or use Adopt Window… from the menu.
-  • Pin on top: a pinned frame's bar floats above other windows; click the bar to bring its window back to the front.
+  • Pin on top: a pinned frame's bar floats above other windows. If something covers the pinned window, a live view of it stays on top; click it to use the window.
+  • Snap layouts: put a frame and its window on the left or right half, top or bottom half, a quarter, a third or the whole screen.
   • Move and resize: drag the frame by its bar or resize it with the grip at the end of the bar, and the window follows.
   • Full screen fits the frame: the green full-screen button fills the frame instead of moving the app to its own Space.
   • Let go any time: drag the window out of its frame to release it.
 
-  Privacy: HoldWindow collects no data, has no accounts or analytics, and makes no network requests. It needs the macOS Accessibility permission, which it uses only to move and resize the windows you put in a frame. A setup window walks you through turning it on.
+  Privacy: HoldWindow collects no data, has no accounts or analytics, and makes no network requests. It needs the macOS Accessibility permission, which it uses only to move and resize the windows you put in a frame. Screen Recording is optional: with it, a covered pinned window is shown as a live view on your screen, which is never saved or sent. A setup window walks you through both.
 
 ## zh-Hant (Traditional Chinese)
 
@@ -45,12 +46,13 @@ Limits: Name ≤ 30 · Subtitle ≤ 30 · Keywords ≤ 100 bytes, comma-separate
   HoldWindow 常駐在選單列，可以建立「框架」：帶有把手列的輕量面板。把任何 App 的視窗拖到框架上，它就會吸附進去，套用框架的大小與位置，之後視窗與框架會一起移動。
 
   • 拖曳收納：把視窗放到空的框架上，或從選單使用「Adopt Window…」。
-  • 釘選置頂：釘選後框架的工具列會浮在其他視窗之上，點一下工具列就能把視窗帶回最前面。
+  • 釘選置頂：釘選後框架的工具列會浮在其他視窗之上；若被其他視窗蓋住，會在最上層顯示它的即時畫面，點一下即可回到視窗。
+  • 分割版面：一鍵把框架與視窗放到左半、右半、上半、下半、四分之一、三分之一或整個螢幕。
   • 移動與縮放：拖曳框架的把手列或用把手列尾端的握把調整大小，視窗會跟著變動。
   • 全螢幕填滿框架：按下綠色全螢幕按鈕時，視窗會填滿框架，而不是另開一個空間。
   • 隨時放開：把視窗拖出框架即可解除。
 
-  隱私：HoldWindow 不收集任何資料，沒有帳號、沒有分析，也不連網。它需要 macOS「輔助使用」權限，只用來移動與調整你放進框架的視窗；設定視窗會一步步帶你開啟。
+  隱私：HoldWindow 不收集任何資料，沒有帳號、沒有分析，也不連網。它需要 macOS「輔助使用」權限，只用來移動與調整你放進框架的視窗。「螢幕錄製」權限為選用：開啟後，被蓋住的釘選視窗會以即時畫面顯示在螢幕上，畫面不會儲存或傳送。設定視窗會一步步帶你開啟。
 
 ## zh-Hans (Simplified Chinese)
 
@@ -66,12 +68,13 @@ Limits: Name ≤ 30 · Subtitle ≤ 30 · Keywords ≤ 100 bytes, comma-separate
   HoldWindow 常驻在菜单栏，可以创建“框架”：带有把手栏的轻量面板。把任何应用的窗口拖到框架上，它就会吸附进去，采用框架的大小和位置，之后窗口与框架会一起移动。
 
   • 拖拽收纳：把窗口放到空框架上，或从菜单使用“Adopt Window…”。
-  • 置顶固定：固定后框架的工具栏会浮在其他窗口之上，点一下工具栏就能把窗口带回最前面。
+  • 置顶固定：固定后框架的工具栏会浮在其他窗口之上；若被其他窗口挡住，会在最上层显示它的实时画面，点一下即可回到窗口。
+  • 分屏布局：一键把框架和窗口放到左半、右半、上半、下半、四分之一、三分之一或整个屏幕。
   • 移动与缩放：拖动框架的把手栏或用把手栏末端的握把调整大小，窗口会跟着变化。
   • 全屏填满框架：点击绿色全屏按钮时，窗口会填满框架，而不是另开一个空间。
   • 随时放开：把窗口拖出框架即可解除。
 
-  隐私：HoldWindow 不收集任何数据，没有账号、没有分析，也不联网。它需要 macOS“辅助功能”权限，只用来移动和调整你放进框架的窗口；设置窗口会一步步引导你开启。
+  隐私：HoldWindow 不收集任何数据，没有账号、没有分析，也不联网。它需要 macOS“辅助功能”权限，只用来移动和调整你放进框架的窗口。“屏幕录制”权限为可选：开启后，被挡住的固定窗口会以实时画面显示在屏幕上，画面不会保存或发送。设置窗口会一步步引导你开启。
 
 ## ja (Japanese)
 
@@ -87,12 +90,13 @@ Limits: Name ≤ 30 · Subtitle ≤ 30 · Keywords ≤ 100 bytes, comma-separate
   HoldWindow はメニューバーに常駐し、ハンドルバー付きの軽いパネル「フレーム」を作成します。任意のアプリのウインドウをフレームにドラッグすると吸い付くように収まり、フレームのサイズと位置になります。以降、ウインドウとフレームは一緒に動きます。
 
   • ドラッグで収納：空のフレームにウインドウをドロップ、またはメニューの「Adopt Window…」。
-  • 最前面に固定：ピン留めしたフレームのバーは他のウインドウより手前に表示され、バーをクリックするとウインドウが最前面に戻ります。
+  • 最前面に固定：ピン留めしたフレームのバーは他のウインドウより手前に表示されます。他のウインドウに隠れると、そのライブ表示を最前面に出し、クリックすると元のウインドウに戻ります。
+  • スナップレイアウト：ワンクリックでフレームとウインドウを左右半分、上下半分、4分の1、3分の1、または画面全体に配置。
   • 移動とリサイズ：フレームのバーをドラッグ、またはバー右端のグリップでリサイズすると、ウインドウも追従します。
   • フルスクリーンはフレームいっぱいに：緑のフルスクリーンボタンで、別の操作スペースではなくフレームいっぱいに広がります。
   • いつでも解除：ウインドウをフレームの外にドラッグすると解除されます。
 
-  プライバシー：HoldWindow はデータを一切収集せず、アカウントや解析もなく、ネットワーク通信も行いません。macOS の「アクセシビリティ」権限が必要ですが、フレームに入れたウインドウの移動とリサイズにのみ使います。設定ウインドウが手順を案内します。
+  プライバシー：HoldWindow はデータを一切収集せず、アカウントや解析もなく、ネットワーク通信も行いません。macOS の「アクセシビリティ」権限が必要ですが、フレームに入れたウインドウの移動とリサイズにのみ使います。「画面収録」権限は任意で、オンにすると隠れたピン留めウインドウを画面上にライブ表示します（保存・送信はしません）。設定ウインドウが手順を案内します。
 
 ## Screenshots
 

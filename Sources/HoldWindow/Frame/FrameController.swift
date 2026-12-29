@@ -11,6 +11,7 @@ final class FrameController: NSObject, NSWindowDelegate {
 
     private let bar = HandleBarPanel()
     private let body = BodyPanel()
+    private let mirror = WindowMirror()
     private var applying = false
     private var chromeVisible = true
     private var errorWork: DispatchWorkItem?
@@ -24,13 +25,18 @@ final class FrameController: NSObject, NSWindowDelegate {
             body.collectionBehavior = behavior
             bar.collectionBehavior = behavior
             bar.setPinned(isPinned)
+            if isPinned {
+                PermissionGate.suggestMirrorIfNeeded()
+            } else {
+                hideMirror()
+            }
             if chromeVisible { bar.orderFrontRegardless() }
         }
     }
 
     private(set) var hosted: HostedWindow?
-    /// Per-frame re-raise bookkeeping (one raise per activation).
-    var reRaise = ReRaisePolicy()
+    /// Keeps the hosted window on top while the frame is pinned.
+    var pinGuard = PinGuard()
 
     var isEmpty: Bool { hosted == nil }
     var hostedPID: pid_t? { hosted?.window.pid }
@@ -40,6 +46,7 @@ final class FrameController: NSObject, NSWindowDelegate {
         super.init()
         body.delegate = self
         bar.onButton = { [weak self] in self?.handle($0) }
+        bar.onSnap = { [weak self] in self?.snap(to: $0) }
         bar.onDrag = { [weak self] origin in
             guard let self else { return }
             setContent(FrameLayout.contentRect(handleBarOrigin: origin, contentSize: self.content.size),
@@ -52,6 +59,8 @@ final class FrameController: NSObject, NSWindowDelegate {
             setContent(FrameLayout.anchoredTop(self.content, newSize: size), notify: true)
         }
         bar.onBackgroundClick = { [weak self] in self?.bringHostedForward() }
+        mirror.onClick = { [weak self] in self?.bringHostedForward() }
+        mirror.onFirstFrame = { [weak self] in self?.bar.orderFrontRegardless() }
         layout()
         body.orderFrontRegardless()
         bar.orderFrontRegardless()
@@ -64,6 +73,7 @@ final class FrameController: NSObject, NSWindowDelegate {
             let h = try HostedWindow(window: w, content: content, frame: self)
             h.onRelease = { [weak self, weak h] in
                 guard let self, let h, hosted === h else { return }
+                hideMirror()
                 hosted = nil
                 bar.isHosting = false
                 setChromeVisible(true)
@@ -86,6 +96,7 @@ final class FrameController: NSObject, NSWindowDelegate {
     /// Stops hosting; the window stays where it is.
     func release() {
         guard let h = hosted else { return }
+        hideMirror()
         hosted = nil
         bar.isHosting = false
         h.stop()
@@ -111,8 +122,24 @@ final class FrameController: NSObject, NSWindowDelegate {
         }
     }
 
-    /// Keeps the bar above the hosted window after it is raised.
-    func bringChromeToFront() { if chromeVisible { bar.orderFrontRegardless() } }
+    /// Keeps the bar above the hosted window (and its mirror) after it is raised.
+    func bringChromeToFront() {
+        guard chromeVisible else { return }
+        mirror.orderFront()
+        bar.orderFrontRegardless()
+    }
+
+    /// Shows a live copy of the hosted window above whatever covers it.
+    func showMirror() {
+        guard let h = hosted, isPinned, chromeVisible else { return }
+        mirror.show(h.window, over: content, level: .floating)
+        bar.orderFrontRegardless()
+    }
+
+    func hideMirror() {
+        mirror.hide()
+        pinGuard.reset()
+    }
 
     func setHighlighted(_ on: Bool) { body.isHighlighted = on }
 
@@ -130,12 +157,14 @@ final class FrameController: NSObject, NSWindowDelegate {
             bar.orderFrontRegardless()
             if isEmpty { body.orderFrontRegardless() } else { body.orderOut(nil) }
         } else {
+            hideMirror()
             bar.orderOut(nil); body.orderOut(nil)
         }
     }
 
     func close() {
         release()
+        hideMirror()
         bar.orderOut(nil)
         body.orderOut(nil)
         onClose?(self)
@@ -143,18 +172,30 @@ final class FrameController: NSObject, NSWindowDelegate {
 
     // MARK: - Private
 
+    /// Moves the frame (and its window) to a preset part of the screen it is on.
+    private func snap(to layout: SnapLayout) {
+        let whole = content.union(FrameLayout.handleBarRect(forContent: content))
+        let center = CGPoint(x: whole.midX, y: whole.midY)
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(center) })
+                ?? NSScreen.screens.max(by: { $0.frame.intersection(whole).area < $1.frame.intersection(whole).area })
+                ?? NSScreen.main else { return }
+        setContent(layout.contentRect(in: screen.visibleFrame), notify: true)
+    }
+
     private func handle(_ button: HandleBarPanel.Button) {
         switch button {
         case .pin: isPinned.toggle()
+        case .layout: break   // the bar shows the layout menu itself
         case .close: close()
         case .refit: hosted?.refit()
         case .release: release()
         }
     }
 
-    /// The one place we may activate the hosted app: the user clicked our bar.
+    /// The one place we may activate the hosted app: the user clicked our bar or the mirror.
     private func bringHostedForward() {
         guard let h = hosted else { return }
+        hideMirror()
         try? h.window.raise()
         NSRunningApplication(processIdentifier: h.window.pid)?.activate()
         bar.orderFrontRegardless()
@@ -165,10 +206,15 @@ final class FrameController: NSObject, NSWindowDelegate {
         defer { applying = false }
         body.setFrame(content, display: true)
         bar.setFrame(FrameLayout.handleBarRect(forContent: content), display: true)
+        mirror.setFrame(content)
     }
 
     func windowDidResize(_ notification: Notification) {
         guard !applying else { return }
         setContent(body.frame, notify: true)
     }
+}
+
+private extension CGRect {
+    var area: CGFloat { isNull ? 0 : width * height }
 }

@@ -50,21 +50,22 @@ There are two targets, split by testability:
 - **`HoldWindowCore`** is pure logic with no AppKit or AX, and it is fully unit-tested. Each type is a small state machine. The app layer feeds it observations and carries out the commands it returns:
   - `SyncEngine` is the two-way sync between frame and window. It returns `setWindow` / `setContent` / `release`. It suppresses echoes of our own `setFrame` (within a tolerance) and distinguishes a user gesture from an app-driven change. When a user drag is dropped outside the frame, it releases the window. When the read-back frame differs from what was requested (an app refused a size), `windowAccepted(actual:)` adapts the frame to it.
   - `FullScreenGate`: entering full screen triggers `exitFullScreen`, and the exit is followed by `refitAfterExit`.
-  - `ReRaisePolicy` decides whether a pinned frame re-raises its window when another app activates. It raises at most once per activation and defers while the mouse is down.
+  - `PinGuard` keeps a pinned frame's window in view. Each tick it gets whether the window is covered; it tries an AX raise (throttled, deferred while the mouse is down), and after `maxAttempts` failed raises asks for a live mirror, hidden again once uncovered. macOS 26 ignores AX raises from a background app while another app is active, so the mirror is what actually works.
+  - `SnapLayout`: preset content rects (halves, quarters, thirds, two thirds, fill) for a screen's visible frame, leaving room for the bar.
   - `WindowDragTracker` detects a foreign window being dragged and finds the drop target.
   - `Geometry`: AppKit↔AX coordinate flip (`Coordinates`) and the bar/body layout (`FrameLayout`).
 - **`HoldWindow`** (the executable) is the AppKit/AX glue. It is checked by hand, not by unit tests.
   - `AX/`: `AXWindow` wraps `AXUIElement`. `AXWindowObserver` delivers AX notifications on the main run loop. `WindowCatalog` lists and finds windows and checks on-screen state via `CGWindowList`. `WindowRaiser` raises a window without activating its app.
-  - `Frame/`: `FrameController` owns one frame's `HandleBarPanel` and `BodyPanel`, plus an optional `HostedWindow`. `HostedWindow` binds one AX window to its frame and runs SyncEngine and FullScreenGate against it.
+  - `Frame/`: `FrameController` owns one frame's `HandleBarPanel` and `BodyPanel`, plus an optional `HostedWindow` and a `WindowMirror` (ScreenCaptureKit live view of a covered pinned window, shown only with the optional Screen Recording grant; `PermissionGate` offers that grant in the guide). `HostedWindow` binds one AX window to its frame and runs SyncEngine and FullScreenGate against it.
   - `MouseMonitor` is a single combined global and local left-mouse monitor. Handlers run in subscription order. `DragDetector` uses it for drag-to-adopt, `HostedWindow` uses it for gesture detection.
-  - `AppController` owns the status-item menu (New Frame, Adopt Window…, Debug in DEBUG builds, Permissions Guide…, Help links) and the frames list in back-to-front order. It also wires pinned re-raise and Space/hide visibility. `PermissionGate` shows the setup guide until the Accessibility grant exists.
+  - `AppController` owns the status-item menu (New Frame, Adopt Window…, Debug in DEBUG builds, Permissions Guide…, Help links) and the frames list in back-to-front order. It also runs the 0.25s pin timer (`enforcePins`: `WindowCatalog.windowsAbove` → `PinGuard`) and Space/hide visibility. `PermissionGate` shows the setup guide until the Accessibility grant exists.
 
 ### Invariants that span files
 
 - **Coordinates:** every rect in Core and in the app layer uses AppKit global coordinates (bottom-left origin). Conversion to AX coordinates (top-left origin, based on `NSScreen.screens[0]`) happens **only** inside `AXWindow`.
 - **`setContent(_:notify:)`:** use `notify: true` when the user changed our chrome, which pushes the change to the window through `HostedWindow.frameDidChange`, coalesced to one update per 1/60s. Use `notify: false` when the window drove the change. Mixing these up causes feedback loops.
 - **Moving a window between frames:** the source frame must release on mouse-up before the target adopts. `DragDetector` therefore defers its adopt by one main-queue turn. It never adopts a window that some frame still hosts (`isSameWindow`), and it ignores gestures that start on our own panels.
-- **Focus:** never call `NSRunningApplication.activate` except when the user clicks a frame's bar. Re-raise goes through `WindowRaiser` (AX raise only).
+- **Focus:** never call `NSRunningApplication.activate` except when the user clicks a frame's bar or its mirror. Re-raise goes through `WindowRaiser` (AX raise only).
 - **Panel behaviour:** our panels are nonactivating and the app is almost never active. Hence `orderFrontRegardless()`, `acceptsFirstMouse`, manual bar dragging, and `HoverTip` instead of AppKit tooltips (those only show in the active app).
 - **Hidden windows:** while the hosted window is hidden, minimized, or on another Space, the chrome is hidden and snap-back is skipped (`HostedWindow.isChromeHidden`).
 - **Refused sizes:** `AXWindow.setFrame` tolerates a refused size and throws only when the position can't be set. Callers read the frame back and adapt.

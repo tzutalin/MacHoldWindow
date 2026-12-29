@@ -17,9 +17,10 @@ Website: https://tzutalin.github.io/MacHoldWindow/ · [Privacy](https://tzutalin
 - **New Frame** from the menu-bar icon, then drag it anywhere by its bar and resize it with the grip at the right end of the bar.
 - **Drag to adopt:** drag a window over an empty frame and release; the window snaps into it. You can also use **Adopt Window…** from the menu.
 - **Two-way sync:** move or resize the frame or the window and the other follows. Drag the window out of its frame to release it.
-- **Pin on top:** a pinned frame's bar floats above other windows, and clicking the bar brings its window back to the front. HoldWindow never steals focus on its own.
+- **Pin on top:** a pinned frame's bar floats above other windows. If another window covers the pinned one, HoldWindow shows a live view of it on top (needs the optional Screen Recording permission); click the view or the bar to bring the real window forward. HoldWindow never steals focus on its own.
+- **Snap to part of the screen:** the layout button on the bar moves the frame and its window to the left or right half, top or bottom half, a quarter, a third, two thirds, or the whole screen.
 - **Full screen fits the frame:** the window's full-screen button fills the frame instead.
-- Only windows you put in a frame are controlled. HoldWindow collects no data and makes no network requests.
+- Only windows you put in a frame are controlled. HoldWindow collects no data and makes no network requests. The live view of a covered pinned window is only drawn on screen, never saved or sent.
 
 ## Install
 
@@ -42,7 +43,7 @@ make dev         # run the debug build with one frame open
 make install     # signed release build into /Applications
 ```
 
-`Sources/HoldWindowCore` is pure, unit-tested logic: frame/window sync, the full-screen gate, the re-raise policy, drag tracking and geometry. `Sources/HoldWindow` is the AppKit and Accessibility glue. [CLAUDE.md](CLAUDE.md) describes the architecture and its invariants.
+`Sources/HoldWindowCore` is pure, unit-tested logic: frame/window sync, the full-screen gate, the pin guard, drag tracking, snap layouts and geometry. `Sources/HoldWindow` is the AppKit and Accessibility glue. [CLAUDE.md](CLAUDE.md) describes the architecture and its invariants.
 
 ## Release
 

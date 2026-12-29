@@ -34,6 +34,48 @@ enum WindowCatalog {
         return result
     }
 
+    /// Frames (AppKit coordinates) of other apps' normal windows stacked above `w`,
+    /// front to back, skipping `ignoring`. nil when `w` isn't on screen.
+    static func windowsAbove(_ w: AXWindow, ignoring: [AXWindow] = []) -> [CGRect]? {
+        guard let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                                    kCGNullWindowID) as? [[String: Any]],
+              let target = w.frame else { return nil }
+        let screenHeight = NSScreen.screens.first?.frame.height ?? 0
+        func appKitRect(_ e: [String: Any]) -> CGRect? {
+            guard let b = e[kCGWindowBounds as String] as? NSDictionary,
+                  let r = CGRect(dictionaryRepresentation: b) else { return nil }
+            return CGRect(x: r.minX, y: screenHeight - r.maxY, width: r.width, height: r.height)
+        }
+        func matches(_ e: [String: Any], _ x: AXWindow, _ f: CGRect) -> Bool {
+            guard (e[kCGWindowOwnerPID as String] as? pid_t) == x.pid, let r = appKitRect(e) else { return false }
+            return abs(r.minX - f.minX) < 2 && abs(r.maxY - f.maxY) < 2
+        }
+        guard let index = info.firstIndex(where: { matches($0, w, target) }) else { return nil }
+        let ignored = ignoring.compactMap { x in x.frame.map { (x, $0) } }
+        return info[..<index].compactMap { e in
+            guard (e[kCGWindowLayer as String] as? Int) == 0,
+                  (e[kCGWindowOwnerPID as String] as? pid_t) != ownPID,
+                  (e[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                  !ignored.contains(where: { matches(e, $0.0, $0.1) }) else { return nil }
+            return appKitRect(e)
+        }
+    }
+
+    /// The window-server number of `w` (for ScreenCaptureKit), matched by pid + bounds.
+    static func windowID(of w: AXWindow) -> CGWindowID? {
+        guard let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                                    kCGNullWindowID) as? [[String: Any]],
+              let frame = w.frame else { return nil }
+        let top = (NSScreen.screens.first?.frame.height ?? 0) - frame.maxY
+        let entry = info.first { e in
+            guard (e[kCGWindowOwnerPID as String] as? pid_t) == w.pid,
+                  let b = e[kCGWindowBounds as String] as? NSDictionary,
+                  let r = CGRect(dictionaryRepresentation: b) else { return false }
+            return abs(r.minX - frame.minX) < 2 && abs(r.minY - top) < 2
+        }
+        return (entry?[kCGWindowNumber as String] as? NSNumber).map { CGWindowID($0.uint32Value) }
+    }
+
     static func isOnScreen(_ w: AXWindow) -> Bool {
         guard let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
                                                     kCGNullWindowID) as? [[String: Any]] else { return true }

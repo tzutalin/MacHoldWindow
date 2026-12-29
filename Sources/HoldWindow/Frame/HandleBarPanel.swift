@@ -4,9 +4,11 @@ import HoldWindowCore
 /// The 28pt bar along a frame's top edge: drag to move, buttons, resize grip.
 @MainActor
 final class HandleBarPanel: NSPanel {
-    enum Button { case pin, refit, release, close }
+    enum Button { case pin, layout, refit, release, close }
 
     var onButton: ((Button) -> Void)?
+    /// Called when the user picks a preset from the layout button's menu.
+    var onSnap: ((SnapLayout) -> Void)?
     /// Called with the new bar origin while the user drags the bar.
     var onDrag: ((CGPoint) -> Void)?
     /// Called on a click (mouse down + up without moving) on the bar background.
@@ -42,6 +44,7 @@ final class HandleBarPanel: NSPanel {
 
         let buttons: [(NSButton, Button)] = [
             (pinButton, .pin),
+            (Self.symbolButton("rectangle.split.2x2", "Move to part of the screen"), .layout),
             (Self.symbolButton("arrow.up.left.and.arrow.down.right", "Fit window to frame"), .refit),
             (Self.symbolButton("eject", "Release window"), .release),
             (Self.symbolButton("xmark", "Close frame"), .close),
@@ -55,7 +58,10 @@ final class HandleBarPanel: NSPanel {
         stack.orientation = .horizontal
         stack.spacing = 6
         for (b, kind) in buttons {
-            let target = ButtonTarget { [weak self] in self?.onButton?(kind) }
+            let target = ButtonTarget { [weak self, weak b] in
+                guard let self else { return }
+                if kind == .layout, let b { self.showLayoutMenu(from: b) } else { self.onButton?(kind) }
+            }
             b.target = target
             b.action = #selector(ButtonTarget.fire)
             objc_setAssociatedObject(b, &ButtonTarget.key, target, .OBJC_ASSOCIATION_RETAIN)
@@ -91,12 +97,35 @@ final class HandleBarPanel: NSPanel {
         pinButton.setAccessibilityLabel(label)
     }
 
+    private func showLayoutMenu(from button: NSButton) {
+        let menu = NSMenu()
+        let groups: [[SnapLayout]] = [
+            [.leftHalf, .rightHalf, .topHalf, .bottomHalf],
+            [.topLeft, .topRight, .bottomLeft, .bottomRight],
+            [.leftThird, .centerThird, .rightThird, .leftTwoThirds, .rightTwoThirds],
+            [.fill],
+        ]
+        for (i, group) in groups.enumerated() {
+            if i > 0 { menu.addItem(.separator()) }
+            for layout in group {
+                let item = NSMenuItem(title: layout.title, action: #selector(SnapItem.fire), keyEquivalent: "")
+                let target = SnapItem { [weak self] in self?.onSnap?(layout) }
+                item.target = target
+                item.representedObject = target   // keeps the target alive with the menu
+                item.image = NSImage(systemSymbolName: layout.symbol, accessibilityDescription: nil)
+                menu.addItem(item)
+            }
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.minY - 4), in: button)
+    }
+
     /// Hover text: what the button is, then what it does.
     private func tip(for button: Button) -> String {
         switch button {
         case .pin:
             isPinned ? "Unpin: stop keeping this frame above other windows"
                      : "Pin on top: keep this frame and its window above other windows"
+        case .layout: "Move to part of the screen: left or right half, a quarter, a third, or fill"
         case .refit: "Fit window to frame: snap the window back to fill this frame"
         case .release: "Release window: let it go and leave it where it is"
         case .close: "Close frame: release the window, then remove this frame"
@@ -119,6 +148,34 @@ private final class ButtonTarget: NSObject {
     let action: () -> Void
     init(_ a: @escaping () -> Void) { action = a }
     @objc func fire() { HoverTip.dismiss(); action() }
+}
+
+@MainActor
+private final class SnapItem: NSObject {
+    let action: () -> Void
+    init(_ a: @escaping () -> Void) { action = a }
+    @objc func fire() { action() }
+}
+
+private extension SnapLayout {
+    var symbol: String {
+        switch self {
+        case .leftHalf: "rectangle.lefthalf.filled"
+        case .rightHalf: "rectangle.righthalf.filled"
+        case .topHalf: "rectangle.tophalf.filled"
+        case .bottomHalf: "rectangle.bottomhalf.filled"
+        case .topLeft: "rectangle.inset.topleft.filled"
+        case .topRight: "rectangle.inset.topright.filled"
+        case .bottomLeft: "rectangle.inset.bottomleft.filled"
+        case .bottomRight: "rectangle.inset.bottomright.filled"
+        case .leftThird: "rectangle.leadingthird.inset.filled"
+        case .centerThird: "rectangle.center.inset.filled"
+        case .rightThird: "rectangle.trailingthird.inset.filled"
+        case .leftTwoThirds: "rectangle.split.3x1.fill"
+        case .rightTwoThirds: "rectangle.split.3x1.fill"
+        case .fill: "rectangle.fill"
+        }
+    }
 }
 
 /// Bar background: manual dragging (so we see every move) and click detection.

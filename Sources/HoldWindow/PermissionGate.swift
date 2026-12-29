@@ -12,6 +12,25 @@ enum PermissionGate {
     static var onCreateFrame: (@MainActor () -> Void)?
 
     static var isTrusted: Bool { AXIsProcessTrusted() }
+    /// Optional: lets pinned frames show a live view of their window when it is covered.
+    static var canMirror: Bool { CGPreflightScreenCaptureAccess() }
+    private static var suggestedMirror = false
+
+    /// Called when the user pins a frame: without Screen Recording, opens the guide
+    /// (once per launch) so they can turn it on. Pinning is a click on our bar, so
+    /// bringing the guide forward doesn't steal focus from another app.
+    static func suggestMirrorIfNeeded() {
+        guard isTrusted, !canMirror, !suggestedMirror else { return }
+        suggestedMirror = true
+        showGuide()
+    }
+
+    /// Adds HoldWindow to the Screen Recording list and opens that Settings page.
+    static func openScreenRecordingSettings() {
+        _ = CGRequestScreenCaptureAccess()
+        NSWorkspace.shared.open(URL(string:
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
+    }
 
     static func ensureTrusted(then: @escaping @MainActor () -> Void) {
         if isTrusted { then(); return }
@@ -23,7 +42,7 @@ enum PermissionGate {
     static func showGuide() {
         let g = guide ?? PermissionGuideWindow()
         guide = g
-        g.update(trusted: isTrusted)
+        g.update(trusted: isTrusted, mirror: canMirror)
         g.show()
         startPolling()
     }
@@ -40,7 +59,7 @@ enum PermissionGate {
     static func renderGuide(to dir: String) {
         let g = PermissionGuideWindow()
         for (trusted, name) in [(false, "guide-waiting"), (true, "guide-ready")] {
-            g.update(trusted: trusted)
+            g.update(trusted: trusted, mirror: false)
             g.render(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
         }
     }
@@ -59,9 +78,10 @@ enum PermissionGate {
 
     private static func poll() {
         let trusted = isTrusted
-        guide?.update(trusted: trusted)
+        guide?.update(trusted: trusted, mirror: canMirror)
         guard trusted else { return }
-        timer?.invalidate(); timer = nil
+        // Keep polling while the guide is open so the Screen Recording status stays current.
+        if guide == nil { timer?.invalidate(); timer = nil }
         let callbacks = pending; pending = []
         callbacks.forEach { $0() }
         // Granted while the user was in System Settings: bring them back to the next step.
@@ -84,6 +104,10 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
     private let preview = SettingsPreview()
     private let nextStep = NSTextField(labelWithString: "")
     private let titleLabel = NSTextField(labelWithString: "")
+    private let mirrorSection = NSStackView()
+    private let mirrorIcon = NSImageView()
+    private let mirrorLabel = NSTextField(wrappingLabelWithString: "")
+    private let mirrorButton = NSButton(title: "Allow Screen Recording", target: nil, action: nil)
 
     override init() {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 540, height: 10),
@@ -128,7 +152,15 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) { PermissionGate.guideClosed() }
 
-    func update(trusted: Bool) {
+    func update(trusted: Bool, mirror: Bool) {
+        mirrorSection.isHidden = !trusted
+        mirrorIcon.image = NSImage(systemSymbolName: mirror ? "checkmark.circle.fill" : "circle",
+                                   accessibilityDescription: nil)
+        mirrorIcon.contentTintColor = mirror ? .systemGreen : .tertiaryLabelColor
+        mirrorLabel.stringValue = mirror
+            ? "Screen Recording is on."
+            : "Off. After you turn it on, choose Quit & Reopen when macOS asks."
+        mirrorButton.isHidden = mirror
         let symbol = trusted ? "checkmark.circle.fill" : "exclamationmark.circle.fill"
         statusIcon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
         statusIcon.contentTintColor = trusted ? .systemGreen : .systemOrange
@@ -159,8 +191,29 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
         let why = wrapping("""
         HoldWindow keeps a window snapped inside a frame by moving and resizing it for you. \
         macOS only lets apps do that after you turn them on under Accessibility. \
-        This is the only permission HoldWindow needs. It doesn't record your screen or read what you type.
+        This is the one permission HoldWindow needs. It never reads what you type.
         """)
+
+        let mirrorTitle = NSTextField(labelWithString: "Optional: keep pinned windows in view")
+        mirrorTitle.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
+        mirrorIcon.symbolConfiguration = .init(pointSize: 14, weight: .regular)
+        let mirrorStatus = NSStackView(views: [mirrorIcon, mirrorLabel])
+        mirrorStatus.spacing = 6
+        mirrorButton.target = self; mirrorButton.action = #selector(openScreenRecording)
+        mirrorSection.setViews([
+            mirrorTitle,
+            wrapping("""
+            macOS doesn't let one app float another app's window. When something covers a pinned \
+            window, HoldWindow shows a live view of it on top instead; click the view to use the window. \
+            That needs Screen Recording. The view is only drawn on your screen: nothing is recorded, \
+            saved or sent anywhere.
+            """),
+            mirrorStatus,
+            mirrorButton,
+        ], in: .top)
+        mirrorSection.orientation = .vertical
+        mirrorSection.alignment = .leading
+        mirrorSection.spacing = 8
 
         // A sandboxed (App Store) build is not added to the Accessibility list when it asks;
         // the user has to add it with "+".
@@ -205,16 +258,19 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
         spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
         let buttons = NSStackView(views: [revealButton, spacer, doneButton, settingsButton, createButton])
 
-        let stack = NSStackView(views: [title, why, preview, steps, help, nextStep, status, buttons])
+        let stack = NSStackView(views: [title, why, preview, steps, help, nextStep, status, mirrorSection, buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 14
         stack.edgeInsets = NSEdgeInsets(top: 20, left: 22, bottom: 20, right: 22)
         stack.setCustomSpacing(18, after: preview)
+        stack.setCustomSpacing(22, after: status)
         NSLayoutConstraint.activate([
             stack.widthAnchor.constraint(equalToConstant: 540),
             buttons.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44),
             preview.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44),
+            mirrorSection.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44),
+            mirrorLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 470),
         ])
         return stack
     }
@@ -245,6 +301,8 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
     // MARK: - Actions
 
     @objc private func openSettings() { PermissionGate.openAccessibilitySettings() }
+
+    @objc private func openScreenRecording() { PermissionGate.openScreenRecordingSettings() }
 
     @objc private func revealApp() {
         NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])

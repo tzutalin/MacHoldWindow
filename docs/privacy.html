@@ -24,7 +24,11 @@
 
   <h2>The Accessibility permission</h2>
   <p>HoldWindow asks for the macOS <strong>Accessibility</strong> permission. It uses it for one thing: moving and resizing the windows you put in one of its frames, and noticing when those windows move, resize, enter full screen or close. HoldWindow reads a window's position, size and title only to find it and keep it in its frame. That information stays in memory on your Mac and is gone when you quit.</p>
-  <p>HoldWindow does not record your screen, read the contents of windows, log keystrokes, or control windows you haven't put in a frame. You can turn the permission off at any time in System Settings → Privacy &amp; Security → Accessibility.</p>
+  <p>HoldWindow does not read the contents of windows, log keystrokes, or control windows you haven't put in a frame. You can turn the permission off at any time in System Settings → Privacy &amp; Security → Accessibility.</p>
+
+  <h2>The optional Screen Recording permission</h2>
+  <p>macOS doesn't let one app float another app's window above the rest. If you pin a frame and turn on <strong>Screen Recording</strong>, HoldWindow shows a live view of the pinned window whenever another window covers it, so it stays in sight. Click the view to switch to the real window.</p>
+  <p>The live view captures only that one pinned window, and only while it is covered. The image is drawn on your screen and nowhere else: HoldWindow never saves it, records it to a file, analyses it or sends it anywhere. Without this permission everything else works, and a covered pinned window simply stays behind. You can turn it off at any time in System Settings → Privacy &amp; Security → Screen &amp; System Audio Recording.</p>
 
   <h2>Data on your Mac</h2>
   <p>HoldWindow doesn't save documents or settings that contain personal data. Diagnostic messages it writes to the macOS system log mark window titles as private, so macOS redacts them.</p>
