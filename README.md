@@ -6,7 +6,7 @@ Website: https://tzutalin.github.io/MacHoldWindow/ · [Privacy](https://tzutalin
 
 [![Watch the HoldWindow demo](docs/assets/demo-poster.jpg)](https://tzutalin.github.io/MacHoldWindow/assets/holdwindow-demo.mp4)
 
-**[▶ Watch the demo video](https://tzutalin.github.io/MacHoldWindow/assets/holdwindow-demo.mp4)** (90 s, recorded in a macOS 26 VM): create a frame, drag TextEdit into it, move and resize it, pin it, and click full screen to fill the frame.
+**[▶ Watch the demo video](https://tzutalin.github.io/MacHoldWindow/assets/holdwindow-demo.mp4)** (83 s, narrated, recorded in a macOS 26 VM): create a frame, drag TextEdit into it, move it, snap it to the left half and a quarter, pin it so a live view keeps it in sight when Finder covers it, fill the frame with full screen, and let it go.
 
 | Window held in a frame | Menu-bar menu | Hover tips | First-run setup |
 |---|---|---|---|
