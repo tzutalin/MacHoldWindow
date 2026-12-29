@@ -122,6 +122,9 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
 
     func show() {
         window.makeKeyAndOrderFront(nil)
+        // activate() is cooperative and loses to the app the user just dragged from,
+        // so put the guide in front even while we stay inactive.
+        window.orderFrontRegardless()
         NSApp.activate()
     }
 
