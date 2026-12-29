@@ -45,22 +45,34 @@ private let t = [DropTarget(id: id, body: CGRect(x: 0, y: 0, width: 400, height:
 private let inside = CGPoint(x: 50, y: 50)
 
 @Test func untrustedDropOnFrameNeedsAccessibility() {
-    #expect(WindowDragTracker.needsAccessibility(started: true, ownGesture: false, hasWindow: false,
-                                                  trusted: false, cursor: inside, targets: t) == id)
+    #expect(
+        WindowDragTracker.needsAccessibility(
+            started: true, ownGesture: false, hasWindow: false,
+            trusted: false, cursor: inside, targets: t) == id)
 }
 
 @Test func trustedOrReadableDropNeverAsks() {
-    #expect(WindowDragTracker.needsAccessibility(started: true, ownGesture: false, hasWindow: false,
-                                                  trusted: true, cursor: inside, targets: t) == nil)
-    #expect(WindowDragTracker.needsAccessibility(started: true, ownGesture: false, hasWindow: true,
-                                                  trusted: false, cursor: inside, targets: t) == nil)
+    #expect(
+        WindowDragTracker.needsAccessibility(
+            started: true, ownGesture: false, hasWindow: false,
+            trusted: true, cursor: inside, targets: t) == nil)
+    #expect(
+        WindowDragTracker.needsAccessibility(
+            started: true, ownGesture: false, hasWindow: true,
+            trusted: false, cursor: inside, targets: t) == nil)
 }
 
 @Test func ownOrOutsideOrClickNeverAsks() {
-    #expect(WindowDragTracker.needsAccessibility(started: true, ownGesture: true, hasWindow: false,
-                                                  trusted: false, cursor: inside, targets: t) == nil)
-    #expect(WindowDragTracker.needsAccessibility(started: true, ownGesture: false, hasWindow: false,
-                                                  trusted: false, cursor: CGPoint(x: 900, y: 900), targets: t) == nil)
-    #expect(WindowDragTracker.needsAccessibility(started: false, ownGesture: false, hasWindow: false,
-                                                  trusted: false, cursor: inside, targets: t) == nil)
+    #expect(
+        WindowDragTracker.needsAccessibility(
+            started: true, ownGesture: true, hasWindow: false,
+            trusted: false, cursor: inside, targets: t) == nil)
+    #expect(
+        WindowDragTracker.needsAccessibility(
+            started: true, ownGesture: false, hasWindow: false,
+            trusted: false, cursor: CGPoint(x: 900, y: 900), targets: t) == nil)
+    #expect(
+        WindowDragTracker.needsAccessibility(
+            started: false, ownGesture: false, hasWindow: false,
+            trusted: false, cursor: inside, targets: t) == nil)
 }

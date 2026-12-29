@@ -46,9 +46,11 @@ public struct WindowDragTracker {
     /// The empty frame a foreign drag ended on when HoldWindow could not read
     /// the dragged window because it lacks Accessibility. The caller shows the
     /// setup guide instead of silently doing nothing.
-    public static func needsAccessibility(started: Bool, ownGesture: Bool, hasWindow: Bool,
-                                          trusted: Bool, cursor: CGPoint,
-                                          targets: [DropTarget]) -> UUID? {
+    public static func needsAccessibility(
+        started: Bool, ownGesture: Bool, hasWindow: Bool,
+        trusted: Bool, cursor: CGPoint,
+        targets: [DropTarget]
+    ) -> UUID? {
         guard started, !ownGesture, !hasWindow, !trusted else { return nil }
         return targets.last { $0.body.contains(cursor) }?.id
     }
