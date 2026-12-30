@@ -192,7 +192,7 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
         title.font = .boldSystemFont(ofSize: 16)
 
         let why = wrapping("""
-        HoldWindow keeps a window snapped inside a frame by moving and resizing it for you. \
+        HoldWindow keeps a window snapped inside a holder by moving and resizing it for you. \
         macOS only lets apps do that after you turn them on under Accessibility. \
         This is the one permission HoldWindow needs. It never reads what you type.
         """)
