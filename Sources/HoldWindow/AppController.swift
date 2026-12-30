@@ -40,7 +40,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func buildMenu() -> NSMenu {
         let menu = NSMenu()
         menu.delegate = self
-        menu.addItem(item("New Frame", #selector(newFrame), "n"))
+        menu.addItem(item("New Holder", #selector(newFrame), "n"))
         menu.addItem(.separator())
         adoptItem = NSMenuItem(title: "Adopt Window…", action: nil, keyEquivalent: "")
         adoptItem.submenu = NSMenu(title: "Adopt Window…")
@@ -86,7 +86,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let screen = Self.screenUnderMouse()
         let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         let size = CGSize(width: 640, height: 400)
-        // Offset each extra frame on this screen so repeated New Frame clicks don't stack exactly.
+        // Offset each extra frame on this screen so repeated New Holder clicks don't stack exactly.
         let n = CGFloat(frames.filter { visible.contains(CGPoint(x: $0.content.midX, y: $0.content.midY)) }.count % 8)
         let content = CGRect(x: visible.midX - size.width / 2 + 28 * n,
                              y: visible.midY - size.height / 2 - 28 * n,

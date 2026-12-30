@@ -14,7 +14,7 @@ Website: https://tzutalin.github.io/MacHoldWindow/ · [Privacy](https://tzutalin
 
 ## Features
 
-- **New Frame** from the menu-bar icon, then drag it anywhere by its bar and resize it with the grip at the right end of the bar.
+- **New Holder** from the menu-bar icon, then drag it anywhere by its bar and resize it with the grip at the right end of the bar.
 - **Drag to adopt:** drag a window over an empty frame and release; the window snaps into it. You can also use **Adopt Window…** from the menu.
 - **Two-way sync:** move or resize the frame or the window and the other follows. Drag the window out of its frame to release it.
 - **Pin on top:** a pinned frame's bar floats above other windows. If another window covers the pinned one, HoldWindow shows a live view of it on top (needs the optional Screen Recording permission); click the view or the bar to bring the real window forward. HoldWindow never steals focus on its own.
