@@ -45,6 +45,7 @@ final class ArrangeOverviewWindow: NSObject, NSWindowDelegate {
         super.init()
         window.title = "Arrange Holders"
         window.isReleasedWhenClosed = false
+        window.level = .modalPanel   // above pinned holders (.floating), so the preview is never covered
         window.delegate = self
         window.contentView = buildContent()
         preview.onSwap = { [weak self] a, b in self?.swap(a, b) }

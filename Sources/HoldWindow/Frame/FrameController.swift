@@ -43,8 +43,8 @@ final class FrameController: NSObject, NSWindowDelegate {
     var onArrange: ((FrameController) -> Void)?
     /// The whole holder: content plus the bar above it.
     var wholeRect: CGRect { content.union(FrameLayout.handleBarRect(forContent: content)) }
-    /// Empty holders, and hosted ones whose window is showing, take part in Arrange.
-    var isArrangeable: Bool { hosted.map { !$0.isChromeHidden } ?? true }
+    /// Empty holders on the current Space, and hosted ones whose window is showing, take part in Arrange.
+    var isArrangeable: Bool { hosted.map { !$0.isChromeHidden } ?? bar.isOnActiveSpace }
     /// What the Arrange overview calls this holder.
     var displayName: String {
         guard let pid = hostedPID else { return "Empty holder" }
