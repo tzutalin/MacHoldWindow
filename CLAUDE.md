@@ -82,7 +82,7 @@ There are two targets, split by testability:
 - Don't post synthetic mouse or keyboard events (cua drag/click, CGEvent tools) on the user's live desktop. It has hit other apps before. GUI behaviour is verified by the user from the manual checklist. Read-only inspection, such as `CGWindowListCopyWindowInfo` and `screencapture -l <windowID>`, is fine.
 - New logic belongs in `HoldWindowCore`, test-first, so the app layer stays thin glue.
 - Only public Apple APIs. `_AXUIElementGetWindow` and other private calls fail App Review, and `check-private-api.sh` enforces that. No update checks or download links inside the app (App Review 2.4.5).
-- GUI testing of release builds happens in the Lume VM `macos-dev` (see `RELEASE_SOP.md`), never on the host.
+- GUI testing of release builds happens in the Lume VM `macos-dev` (see `RELEASE_SOP.md`). A host run happens only when the user asks for one, under the limits in `RELEASE_SOP.md` section 13.1.
 - Release evidence (screenshots, video, test and security reports) lives in `docs/release-evidence/`. Vendored agent skills live in `.claude/skills/` (`.agents/skills` links to it; sources are in `SOURCES.md`). `AGENTS.md` is a symlink to this file.
 - Design docs live in `docs/superpowers/` and are kept local (git-ignored):
   - the spec: `specs/2026-12-28-window-frame-design.md`

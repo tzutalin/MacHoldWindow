@@ -26,7 +26,7 @@ Website: https://tzutalin.github.io/MacHoldWindow/ · [Privacy](https://tzutalin
 ## Install
 
 - **Direct download:** get `HoldWindow-<version>.dmg` from [Releases](https://github.com/tzutalin/MacHoldWindow/releases). It is notarized by Apple. Open it and drag HoldWindow to Applications.
-- **Mac App Store:** coming soon.
+- **Mac App Store:** not available. The App Sandbox blocks the Accessibility calls HoldWindow needs to move other apps' windows, so the notarized DMG is the only release.
 
 On first launch HoldWindow opens a setup window. It needs the **Accessibility** permission to move and resize other apps' windows: System Settings → Privacy & Security → Accessibility → turn on HoldWindow. If HoldWindow is not in the list, click **+** and choose it from Applications.
 
@@ -48,7 +48,7 @@ make install     # signed release build into /Applications
 
 ## Release
 
-[RELEASE_SOP.md](RELEASE_SOP.md) covers versioning, `make archive`, the notarized DMG (`make dmg`), the App Store upload (`make upload-mas`), testing in the Lume VM, and publishing. Release evidence (screenshots, demo video, test and security reports) is in [docs/release-evidence](docs/release-evidence).
+[RELEASE_SOP.md](RELEASE_SOP.md) covers versioning, `make archive`, the notarized DMG (`make dmg`), the App Store upload (`make upload-mas`, blocked for now by the sandbox), testing in the Lume VM, and publishing. Release evidence (screenshots, demo video, test and security reports) is in [docs/release-evidence](docs/release-evidence).
 
 ## License
 

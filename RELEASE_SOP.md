@@ -15,6 +15,8 @@ A coding agent can follow this end to end. Steps marked **(ask first)** are publ
 | Notary profile | `holdwindow-notary` in `~/Library/Keychains/login.keychain-db` |
 | App Store app password | `APP_PASSWORD` in a git-ignored `secrets.env` (or the environment). Never print or commit it. |
 | App Store Connect (ASC) app record | SKU `holdwindow-mac`, primary language English (U.S.), platform macOS. The numeric Apple ID goes in `ASC_APP_ID`. |
+| **Release channel** | The notarized Developer ID DMG on GitHub Releases, linked from the website. The Mac App Store is **blocked** (section 7, sandbox check), so sections 10.1–10.3, 10.5 and 10.6 don't run until a sandboxed build passes that check. A DMG can't be uploaded to the App Store. |
+| Released | 1.0.0 (build 1), 2026-12-30: https://github.com/tzutalin/MacHoldWindow/releases/tag/v1.0.0 |
 
 Environment variables (names only; values never go in the repo, logs or reports):
 
@@ -67,7 +69,7 @@ Do this before upload: one upload per build number, and a build number can never
 ## 5. Tests
 
 - Unit: `make test`.
-- End-to-end GUI: in the Lume VM only (section 13). Cover: first-run guide → grant → green; New Holder; drag-adopt a TextEdit window; move and resize the holder (the window follows); pin; a snap layout; full screen fills the holder; Arrange Holders… (count up and down, shape, swap, Cancel, a pinned holder, a refusing app); drag out to release; Help links open the website; Quit.
+- End-to-end GUI: in the Lume VM (section 13). A host run (section 13.1) only happens when the user asks for one, and it comes on top of the VM run, never instead of it. Cover: first-run guide → grant → green; New Holder; drag-adopt a TextEdit window; move and resize the holder (the window follows); pin; a snap layout; full screen fills the holder; Arrange Holders… (count up and down, shape, swap, Cancel, a pinned holder, a refusing app); drag out to release; Help links open the website; Quit.
 - Save the test report to `docs/release-evidence/test-reports/<date>-v<version>-e2e.md`.
 
 ## 6. Version (SemVer)
@@ -123,7 +125,9 @@ git -c credential.helper= -c "credential.helper=!f(){ echo username=tzutalin; ec
 
 Uploaded, submitted and published are three different states. Report only the one you verified.
 
-### 10.1 App Store Connect app record (one time)
+**Current path (DMG only):** sections 7 → 8 → 9 → 10.4 → 11. Sections 10.1–10.3, 10.5 and 10.6 are App Store steps. They stay here for when the sandbox blocker is solved; skip them until then and never claim an App Store release.
+
+### 10.1 App Store Connect app record (one time) — blocked, see section 7
 
 An upload needs an app record. Check whether it exists, using the same credentials as the upload:
 
@@ -144,7 +148,7 @@ If the bundle id is listed, note its `ID`; that is `ASC_APP_ID`. If nothing matc
    - User access: Full Access
 3. Open the app › App Information. Copy the numeric **Apple ID** (shown as "Apple ID" in the General Information box). That is `ASC_APP_ID`.
 
-### 10.2 Upload the build
+### 10.2 Upload the build — blocked, see section 7
 
 ```sh
 make test && make archive                 # build/export-mas/HoldWindow.pkg, private-API check runs inside
@@ -160,7 +164,7 @@ make upload-mas                           # runs altool --upload-package
 
 Also run `make dmg` to refresh `dist/HoldWindow-<version>.dmg` (notarize and staple). It uses the keychain profile from section 1.
 
-### 10.3 TestFlight (optional smoke test)
+### 10.3 TestFlight (optional smoke test) — blocked
 
 TestFlight for macOS: ASC › TestFlight. Add yourself as an internal tester (no review needed for internal testing). Install from the TestFlight app on a Mac and run the sandbox check in section 7. Export compliance: the app uses no non-exempt encryption (`ITSAppUsesNonExemptEncryption` is false in Info.plist), so answer that prompt accordingly if it appears.
 
@@ -170,7 +174,7 @@ TestFlight for macOS: ASC › TestFlight. Add yourself as an internal tester (no
    `gh release create v<version> dist/HoldWindow-<version>.dmg dist/HoldWindow-<version>.dmg.sha256 -R tzutalin/MacHoldWindow --title "HoldWindow <version>" --notes-file <notes>`
 2. Pushing `main` redeploys Pages. Then run `make site-check`.
 
-### 10.5 Fill in the version page
+### 10.5 Fill in the version page — blocked
 
 In ASC › Distribution › macOS › the version (create `<version>` with **+** if needed), fill in every locale from `packaging/app-store/metadata.md` (the source of truth; the table below is a summary):
 
@@ -198,7 +202,7 @@ Then:
 - App Review Information: paste `packaging/app-store/review-notes.md` into Notes; sign-in not required; contact TzuTa Lin, tzu.ta.lin@gmail.com, with a phone number.
 - Save. Do not press anything else.
 
-### 10.6 Submit for Review **(manual approval gate)**
+### 10.6 Submit for Review **(manual approval gate)** — blocked
 
 Stop here and ask the user. Show them: version, build number, the unverified items in section 7, and the screenshots. Submit only after an explicit "yes, submit" for this version. An agent must never submit on its own, and never creates a public release as part of an upload.
 
@@ -209,6 +213,7 @@ After approval: **Add for Review**, then **Submit for Review**. Track the status
 - `curl -sIL https://github.com/tzutalin/MacHoldWindow/releases/download/v<version>/HoldWindow-<version>.dmg` ends with 200, and the sha256 matches.
 - `make site-check` reports 200 for /, /privacy.html and /support.html.
 - In the VM, install from the downloaded DMG: Gatekeeper opens it without a warning, and the guide shows.
+- On request, the same install on the host (section 13.1).
 
 ## 12. Rollback and incidents
 
@@ -219,7 +224,7 @@ After approval: **Add for Review**, then **Submit for Review**. Track the status
 
 ## 13. Testing the macOS app in the Lume VM (sandbox)
 
-All macOS application GUI testing must happen inside the Lume VM, not on the host Mac.
+All macOS application GUI testing happens inside the Lume VM, not on the host Mac. The only exception is a host run the user asks for (section 13.1).
 
 Environment
 
@@ -247,7 +252,7 @@ Helper scripts (lume-vm-app-test skill, `~/.claude/skills/lume-vm-app-test/scrip
 
 HoldWindow specifics:
 - The Accessibility grant in the VM needs the VM user's password typed into a secure dialog. cua cannot type it, so a human must, through `lume attach macos-dev`. The grant follows the signing identity, so it survives redeploys of the same Developer ID build.
-- Never run GUI automation against the host desktop (CLAUDE.md working rules).
+- Never run GUI automation against the host desktop (CLAUDE.md working rules), except for a host run the user asked for (section 13.1).
 - Check first that no other session is using the VM (for example recording a demo). Don't touch a VM someone else is driving.
 
 VM tips:
@@ -263,6 +268,23 @@ VM tips:
 - A hovered green button opens the tiling popover. To test native full screen, use Ctrl-Cmd-F or **Full Screen › Entire Screen**.
 - The VM may have no outbound network (`curl` returns 000). For Help links, check that Safari opens the right URL in its address bar, and check the page itself from the host.
 - Deploy with `~/.claude/skills/lume-vm-app-test/scripts/vm_deploy_app.sh <path to .app>`; the app lands in `~/Applications/` as user `lume`.
+
+### 13.1 Host E2E (only when the user asks)
+
+The VM stays the default. When the user explicitly asks for a run on their own Mac, it is allowed with these limits:
+
+- Ask before you quit the user's running HoldWindow; their holders go away. Relaunch HoldWindow when you're done.
+- Install the downloaded release DMG, not a local build. Check the sha256 and `spctl` first (section 11). If `open` makes macOS show a Gatekeeper or permission prompt, the user clicks it.
+- Test only with windows the run opened itself (a TextEdit document in a temp folder) on the main display. Don't touch the user's other windows, apps or displays.
+- Act through accessibility actions by label (status menu, bar buttons, menu items). No synthetic drags. Drag-adopt, move and resize stay VM-only.
+- Read-only checks (`CGWindowListCopyWindowInfo`, `/usr/bin/log show`, `screencapture -l <windowID>` of your own windows) are fine. Crop screenshots to the windows you opened before saving them as evidence.
+- Save the report as `docs/release-evidence/test-reports/<date>-v<version>-host-e2e.md`.
+
+Host notes:
+
+- On macOS 26, Control Center draws the menu-bar extras, so the HoldWindow icon has no window of its own in `CGWindowList`. If the menu bar is full, macOS hides the newest icon behind the notch with no message. HoldWindow then looks like it isn't running. To find it, make room (quit another menu-bar app, or ⌘-drag icons out) or check System Settings › Menu Bar.
+- A downloaded app copied with `ditto` keeps its quarantine flag and runs App-Translocated (from `/private/var/folders/.../AppTranslocation/...`) until it is moved in Finder or opened from Finder once. That's normal.
+- The shell that runs the agent usually has no Accessibility grant, so an AX helper compiled in the shell fails as "not trusted". Use the cua driver, which has its own grant.
 
 ## 14. Release evidence
 
@@ -283,6 +305,7 @@ Update `README.md`, `CLAUDE.md` (AGENTS.md is a symlink to it), this SOP and `pa
 |---|---|
 | `No Keychain password item found for profile` | Add `--keychain ~/Library/Keychains/login.keychain-db`, or store the profile again (section 1) |
 | `codesign: ambiguous` for Developer ID | The identity is in the keychain twice. `dmg.sh` signs by SHA-1, or set `DEVID_SHA1` |
+| HoldWindow is running but has no menu-bar icon | The menu bar is full and the icon is behind the notch (section 13.1). Make room or check System Settings › Menu Bar |
 | HoldWindow missing from the Accessibility list | It's a sandboxed build. Add it with +, or use the DMG build |
 | The grant stops working after a rebuild | Remove HoldWindow with − in Accessibility and add it again with + (the signature changed; off/on is not enough across certificates) |
 | altool `DUPLICATE` / bundle version used | Raise `CFBundleVersion` / `CURRENT_PROJECT_VERSION` |
