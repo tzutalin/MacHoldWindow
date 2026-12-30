@@ -8,7 +8,7 @@ enum PermissionGate {
     private static var guide: PermissionGuideWindow?
     private static var timer: Timer?
     private static var pending: [@MainActor () -> Void] = []
-    /// Set by the app: "Create First Frame" on the finished guide.
+    /// Set by the app: "Create First Holder" on the finished guide.
     static var onCreateFrame: (@MainActor () -> Void)?
 
     static var isTrusted: Bool { AXIsProcessTrusted() }
@@ -96,7 +96,7 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
     private let statusIcon = NSImageView()
     private let statusLabel = NSTextField(labelWithString: "")
     private let settingsButton = NSButton(title: "Open System Settings", target: nil, action: nil)
-    private let createButton = NSButton(title: "Create First Frame", target: nil, action: nil)
+    private let createButton = NSButton(title: "Create First Holder", target: nil, action: nil)
     private let doneButton = NSButton(title: "Done", target: nil, action: nil)
     private let revealButton = NSButton(title: "Show HoldWindow.app", target: nil, action: nil)
     private let steps = NSStackView()
@@ -244,7 +244,7 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
         help.alignment = .leading
         help.spacing = 4
 
-        nextStep.stringValue = "Next: create a frame, then drag any app's window onto it. You can always make more from the HoldWindow icon in the menu bar."
+        nextStep.stringValue = "Next: create a holder, then drag any app's window onto it. You can always make more from the HoldWindow icon in the menu bar."
         nextStep.lineBreakMode = .byWordWrapping
         nextStep.maximumNumberOfLines = 0
         nextStep.preferredMaxLayoutWidth = 496

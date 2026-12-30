@@ -47,14 +47,14 @@ final class HandleBarPanel: NSPanel {
         let buttons: [(NSButton, Button)] = [
             (pinButton, .pin),
             (Self.symbolButton("rectangle.split.2x2", "Move to part of the screen"), .layout),
-            (Self.symbolButton("arrow.up.left.and.arrow.down.right", "Fit window to frame"), .refit),
+            (Self.symbolButton("arrow.up.left.and.arrow.down.right", "Fit window to holder"), .refit),
             (Self.symbolButton("eject", "Release window"), .release),
-            (Self.symbolButton("xmark", "Close frame"), .close),
+            (Self.symbolButton("xmark", "Close holder"), .close),
         ]
         HoverTip.attach(to: bar) { [weak self] in
             self?.isHosting == true
-                ? "Drag to move the frame and its window · Click to bring the window forward"
-                : "Drag to move the frame · Drag any app's window onto the frame to put it inside"
+                ? "Drag to move the holder and its window · Click to bring the window forward"
+                : "Drag to move the holder · Drag any app's window onto the holder to put it inside"
         }
         let stack = NSStackView()
         stack.orientation = .horizontal
@@ -72,8 +72,8 @@ final class HandleBarPanel: NSPanel {
         }
         let grip = GripView()
         grip.panel = self
-        grip.setAccessibilityLabel("Resize frame")
-        HoverTip.attach(to: grip) { "Drag to resize the frame (the window resizes with it)" }
+        grip.setAccessibilityLabel("Resize holder")
+        HoverTip.attach(to: grip) { "Drag to resize the holder (the window resizes with it)" }
         for v in [stack, grip] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             bar.addSubview(v)
@@ -132,12 +132,12 @@ final class HandleBarPanel: NSPanel {
     private func tip(for button: Button) -> String {
         switch button {
         case .pin:
-            isPinned ? "Unpin: stop keeping this frame above other windows"
-                     : "Pin on top: keep this frame and its window above other windows"
+            isPinned ? "Unpin: stop keeping this holder above other windows"
+                     : "Pin on top: keep this holder and its window above other windows"
         case .layout: "Move to part of the screen: left or right half, a quarter, a third, or fill"
-        case .refit: "Fit window to frame: snap the window back to fill this frame"
+        case .refit: "Fit window to holder: snap the window back to fill this holder"
         case .release: "Release window: let it go and leave it where it is"
-        case .close: "Close frame: release the window, then remove this frame"
+        case .close: "Close holder: release the window, then remove this holder"
         }
     }
 

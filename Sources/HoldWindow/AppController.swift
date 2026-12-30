@@ -286,7 +286,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard !reRaiseDisabled else { return }
         reRaiseDisabled = true
         let alert = NSAlert()
-        alert.messageText = "Auto re-raise isn't possible on this Mac without stealing focus; click the frame's bar to bring the window forward."
+        alert.messageText = "Auto re-raise isn't possible on this Mac without stealing focus; click the holder's bar to bring the window forward."
         alert.runModal()
     }
 
