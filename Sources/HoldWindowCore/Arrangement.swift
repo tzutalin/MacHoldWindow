@@ -108,3 +108,65 @@ public enum Arrangement {
         }
     }
 }
+
+/// A holder on the display being arranged. `rect` is the whole holder (content plus bar).
+public struct ArrangeHolder<ID: Hashable & Sendable>: Sendable {
+    public var id: ID
+    public var rect: CGRect
+    public var isEmpty: Bool
+    public var isPinned: Bool
+
+    public init(id: ID, rect: CGRect, isEmpty: Bool, isPinned: Bool) {
+        self.id = id
+        self.rect = rect
+        self.isEmpty = isEmpty
+        self.isPinned = isPinned
+    }
+}
+
+/// What Arrange does: close these, move those to new content rects, create empty holders here.
+public struct ArrangePlan<ID: Hashable & Sendable>: Sendable, Equatable {
+    public struct Move: Sendable, Equatable {
+        public var id: ID
+        public var content: CGRect
+        public init(id: ID, content: CGRect) {
+            self.id = id
+            self.content = content
+        }
+    }
+
+    public var closes: [ID]
+    public var moves: [Move]
+    public var creates: [CGRect]
+}
+
+extension Arrangement {
+    /// Holders whose tops are within this many points read as one row.
+    public static let rowTolerance: CGFloat = 40
+
+    /// Reading order (top row first, left to right), then hosted unpinned, hosted pinned, empty.
+    /// The order decides who fills which block and, past the count, who closes.
+    public static func initialOrder<ID>(_ holders: [ArrangeHolder<ID>]) -> [ID] {
+        var rows: [[ArrangeHolder<ID>]] = []
+        for holder in holders.sorted(by: { $0.rect.maxY > $1.rect.maxY }) {
+            if let top = rows.last?.first?.rect.maxY, top - holder.rect.maxY <= rowTolerance {
+                rows[rows.count - 1].append(holder)
+            } else {
+                rows.append([holder])
+            }
+        }
+        let reading = rows.flatMap { $0.sorted { $0.rect.minX < $1.rect.minX } }
+        func group(_ h: ArrangeHolder<ID>) -> Int { h.isEmpty ? 2 : (h.isPinned ? 1 : 0) }
+        return (0...2).flatMap { g in reading.filter { group($0) == g }.map(\.id) }
+    }
+
+    /// `order[0..<count]` fill the blocks in reading order; the rest close; spare blocks get new holders.
+    public static func plan<ID>(order: [ID], count: Int, shape: ArrangeShape, in visible: CGRect) -> ArrangePlan<ID> {
+        let content = blocks(count: count, shape: shape, in: visible).map(contentRect(ofBlock:))
+        let filled = min(order.count, content.count)
+        return ArrangePlan(
+            closes: Array(order[filled...]),
+            moves: (0..<filled).map { .init(id: order[$0], content: content[$0]) },
+            creates: Array(content[filled...]))
+    }
+}
