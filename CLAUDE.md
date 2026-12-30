@@ -58,13 +58,14 @@ There are two targets, split by testability:
   - `FullScreenGate`: entering full screen triggers `exitFullScreen`, and the exit is followed by `refitAfterExit`.
   - `PinGuard` keeps a pinned frame's window in view. Each tick it gets whether the window is covered; it tries an AX raise (throttled, deferred while the mouse is down), and after `maxAttempts` failed raises asks for a live mirror, hidden again once uncovered. macOS 26 ignores AX raises from a background app while another app is active, so the mirror is what actually works.
   - `SnapLayout`: preset content rects (halves, quarters, thirds, two thirds, fill) for a screen's visible frame, leaving room for the bar.
+  - `Arrangement`: Arrange Holders math. Even blocks for a display (grid, columns, rows; outer edges exact, shapes under 160×120 content not offered), the reading order (unpinned hosted, pinned hosted, empty) and an `ArrangePlan` of moves, closes and creates.
   - `WindowDragTracker` detects a foreign window being dragged and finds the drop target.
   - `Geometry`: AppKit↔AX coordinate flip (`Coordinates`) and the bar/body layout (`FrameLayout`).
 - **`HoldWindow`** (the executable) is the AppKit/AX glue. It is checked by hand, not by unit tests.
   - `AX/`: `AXWindow` wraps `AXUIElement`. `AXWindowObserver` delivers AX notifications on the main run loop. `WindowCatalog` lists and finds windows and checks on-screen state via `CGWindowList`. `WindowRaiser` raises a window without activating its app.
   - `Frame/`: `FrameController` owns one frame's `HandleBarPanel` and `BodyPanel`, plus an optional `HostedWindow` and a `WindowMirror` (ScreenCaptureKit live view of a covered pinned window, shown only with the optional Screen Recording grant; `PermissionGate` offers that grant in the guide). `HostedWindow` binds one AX window to its frame and runs SyncEngine and FullScreenGate against it.
   - `MouseMonitor` is a single combined global and local left-mouse monitor. Handlers run in subscription order. `DragDetector` uses it for drag-to-adopt, `HostedWindow` uses it for gesture detection.
-  - `AppController` owns the status-item menu (New Frame, Adopt Window…, Debug in DEBUG builds, Permissions Guide…, Help links) and the frames list in back-to-front order. It also runs the 0.25s pin timer (`enforcePins`: `WindowCatalog.windowsAbove` → `PinGuard`) and Space/hide visibility. `PermissionGate` shows the setup guide until the Accessibility grant exists.
+  - `AppController` owns the status-item menu (New Holder, Arrange Holders…, Adopt Window…, Debug in DEBUG builds, Permissions Guide…, Help links) and the frames list in back-to-front order. Arrange Holders… opens `Arrange/ArrangeOverviewWindow` and applies an `ArrangePlan` from Core `Arrangement` (close, then move, then create). The UI calls frames "holders"; code identifiers still say frame. It also runs the 0.25s pin timer (`enforcePins`: `WindowCatalog.windowsAbove` → `PinGuard`) and Space/hide visibility. `PermissionGate` shows the setup guide until the Accessibility grant exists.
 
 ### Invariants that span files
 

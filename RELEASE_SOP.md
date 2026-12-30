@@ -67,7 +67,7 @@ Do this before upload: one upload per build number, and a build number can never
 ## 5. Tests
 
 - Unit: `make test`.
-- End-to-end GUI: in the Lume VM only (section 13). Cover: first-run guide → grant → green; New Frame; drag-adopt a TextEdit window; move and resize the frame (the window follows); pin; full screen fills the frame; drag out to release; Help links open the website; Quit.
+- End-to-end GUI: in the Lume VM only (section 13). Cover: first-run guide → grant → green; New Holder; drag-adopt a TextEdit window; move and resize the holder (the window follows); pin; a snap layout; full screen fills the holder; Arrange Holders… (count up and down, shape, swap, Cancel, a pinned holder, a refusing app); drag out to release; Help links open the website; Quit.
 - Save the test report to `docs/release-evidence/test-reports/<date>-v<version>-e2e.md`.
 
 ## 6. Version (SemVer)
@@ -90,7 +90,7 @@ make dmg        # re-sign unsandboxed, notarize, staple → dist/HoldWindow-<ver
 
 ### Sandbox check (before each App Store submission)
 
-In the VM, deploy the **sandboxed** app (`build/HoldWindow.xcarchive/Products/Applications/HoldWindow.app`, or the MAS-signed app re-signed with Developer ID plus the same entitlements). Add it with **+** in Accessibility, then confirm a frame can adopt and move a TextEdit window. If AX calls fail under the sandbox, do **not** submit; report it as a blocker.
+In the VM, deploy the **sandboxed** app (`build/HoldWindow.xcarchive/Products/Applications/HoldWindow.app`, or the MAS-signed app re-signed with Developer ID plus the same entitlements). Add it with **+** in Accessibility, then confirm a holder can adopt and move a TextEdit window. If AX calls fail under the sandbox, do **not** submit; report it as a blocker.
 
 **Result for 1.0.0 (build 1), 2026-12-29, macOS 26 VM: BLOCKER, do not submit.**
 
@@ -176,10 +176,10 @@ In ASC › Distribution › macOS › the version (create `<version>` with **+**
 
 | Locale | Subtitle | Keywords | What's New (1.0.0) |
 |---|---|---|---|
-| en-US (primary) | Pin & frame any app window | window,manager,always on top,float,pin,snap,resize,layout,organizer,tile,picture,overlay,menu bar | First release. Create frames, drag any app's window in, pin it on top, move and resize it together, and make full screen fill the frame. |
-| zh-Hant | 視窗釘選置頂與框架管理 | 視窗,管理,置頂,釘選,浮動,分割,調整大小,排列,選單列,效率,多工,畫面 | 首次發佈。建立框架、拖入任何 App 的視窗、釘選置頂、一起移動與調整大小，全螢幕會填滿框架。 |
-| zh-Hans | 窗口置顶固定与框架管理 | 窗口,管理,置顶,固定,悬浮,分屏,调整大小,排列,菜单栏,效率,多任务,工具 | 首次发布。创建框架、拖入任何应用的窗口、置顶固定、一起移动和调整大小，全屏会填满框架。 |
-| ja | ウインドウを固定・最前面に | ウィンドウ,管理,最前面,固定,フロート,リサイズ,配置,整理,メニューバー | 初回リリース。フレームを作成し、任意のアプリのウインドウを入れて最前面に固定、一緒に移動・リサイズでき、フルスクリーンはフレームに収まります。 |
+| en-US (primary) | Pin & hold any app window | window,manager,always on top,float,pin,snap,resize,layout,organizer,tile,picture,overlay,menu bar | First release. Create holders, drag any app's window in, pin it on top, move and resize it together, and make full screen fill the holder. Arrange Holders tiles them evenly across a display, as one or many. |
+| zh-Hant | 視窗釘選置頂與框架管理 | 視窗,管理,置頂,釘選,浮動,分割,調整大小,排列,選單列,效率,多工,畫面 | 首次發佈。建立框架、拖入任何 App 的視窗、釘選置頂、一起移動與調整大小，全螢幕會填滿框架；「Arrange Holders」可把框架平均排滿螢幕。 |
+| zh-Hans | 窗口置顶固定与框架管理 | 窗口,管理,置顶,固定,悬浮,分屏,调整大小,排列,菜单栏,效率,多任务,工具 | 首次发布。创建框架、拖入任何应用的窗口、置顶固定、一起移动和调整大小，全屏会填满框架；“Arrange Holders”可把框架平均铺满屏幕。 |
+| ja | ウインドウを固定・最前面に | ウィンドウ,管理,最前面,固定,フロート,リサイズ,配置,整理,メニューバー | 初回リリース。フレームを作成し、任意のアプリのウインドウを入れて最前面に固定、一緒に移動・リサイズでき、フルスクリーンはフレームに収まります。「Arrange Holders」でフレームを画面に均等配置できます。 |
 
 Name is `HoldWindow` in every locale. Also paste each locale's Promotional text and Description from `metadata.md`. Limits: name and subtitle 30 characters, keywords 100 bytes (comma-separated, no spaces after commas, no words already in the name or subtitle), promotional text 170.
 
@@ -190,7 +190,7 @@ Fixed fields:
 - App Privacy: **Data Not Collected**.
 - Availability: all countries except China mainland (section 12).
 
-**Screenshots (macOS):** 1 to 10 per locale, PNG or JPEG, no alpha, 16:10 only. Accepted sizes: **2880×1800**, **2560×1600**, **1440×900**, **1280×800**. Use 2880×1800 as the master set and keep the same set for every locale unless the UI is localized. Put them in `packaging/app-store/screenshots/`, built from `docs/release-evidence/screenshots/` (section 14). Show: a frame holding a window, pin on top, a snap layout, the setup guide. Check for personal data before upload.
+**Screenshots (macOS):** 1 to 10 per locale, PNG or JPEG, no alpha, 16:10 only. Accepted sizes: **2880×1800**, **2560×1600**, **1440×900**, **1280×800**. Use 2880×1800 as the master set and keep the same set for every locale unless the UI is localized. Put them in `packaging/app-store/screenshots/`, built from `docs/release-evidence/screenshots/` (section 14). Show: a holder with a window in it, pin on top, a snap layout, the Arrange Holders overview, the setup guide. Check for personal data before upload.
 
 Then:
 
