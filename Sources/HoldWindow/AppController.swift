@@ -15,6 +15,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var reRaiseDisabled = false
     private var pinTimer: Timer?
     private var workspaceObservers: [NSObjectProtocol] = []
+    private var arrangeOverview: ArrangeOverviewWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -30,6 +31,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for arg in CommandLine.arguments where arg == "--new-frame" { newFrame() }
         // Test hook: `--setup-guide` opens the setup guide even when already trusted.
         if CommandLine.arguments.contains("--setup-guide") { PermissionGate.showGuide() }
+        if let i = CommandLine.arguments.firstIndex(of: "--render-arrange"), i + 1 < CommandLine.arguments.count {
+            ArrangeOverviewWindow().render(to: URL(fileURLWithPath: CommandLine.arguments[i + 1])
+                .appendingPathComponent("arrange.png"))
+            NSApp.terminate(nil)
+        }
         if let i = CommandLine.arguments.firstIndex(of: "--render-guide"), i + 1 < CommandLine.arguments.count {
             PermissionGate.renderGuide(to: CommandLine.arguments[i + 1])
             NSApp.terminate(nil)
@@ -121,7 +127,17 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func showArrange(on screen: NSScreen?) {
-        log.info("arrange requested")
+        guard let screen = screen ?? NSScreen.main else { return }
+        let overview = arrangeOverview ?? ArrangeOverviewWindow()
+        arrangeOverview = overview
+        overview.itemsProvider = { [weak self] screen in
+            (self?.arrangeableHolders(on: screen) ?? []).map {
+                ArrangeItem(id: $0.id, rect: $0.wholeRect, isEmpty: $0.isEmpty, isPinned: $0.isPinned,
+                            name: $0.displayName)
+            }
+        }
+        overview.onArrange = { [weak self] in self?.apply($0) }
+        overview.show(on: screen)
     }
 
     /// The display the user is pointing at. The menu bar sits on the screen's top edge,
