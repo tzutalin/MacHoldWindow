@@ -39,6 +39,25 @@ final class FrameController: NSObject, NSWindowDelegate {
     var pinGuard = PinGuard()
 
     var isEmpty: Bool { hosted == nil }
+    /// Called when the user picks "Arrange Holders…" from this holder's layout menu.
+    var onArrange: ((FrameController) -> Void)?
+    /// The whole holder: content plus the bar above it.
+    var wholeRect: CGRect { content.union(FrameLayout.handleBarRect(forContent: content)) }
+    /// Empty holders, and hosted ones whose window is showing, take part in Arrange.
+    var isArrangeable: Bool { hosted.map { !$0.isChromeHidden } ?? true }
+    /// What the Arrange overview calls this holder.
+    var displayName: String {
+        guard let pid = hostedPID else { return "Empty holder" }
+        return NSRunningApplication(processIdentifier: pid)?.localizedName ?? "App"
+    }
+    /// The screen containing the holder's center, else the one it overlaps most.
+    var screen: NSScreen? {
+        let whole = wholeRect
+        let center = CGPoint(x: whole.midX, y: whole.midY)
+        return NSScreen.screens.first(where: { $0.frame.contains(center) })
+            ?? NSScreen.screens.max(by: { $0.frame.intersection(whole).area < $1.frame.intersection(whole).area })
+            ?? NSScreen.main
+    }
     var hostedPID: pid_t? { hosted?.window.pid }
 
     init(content: CGRect) {
@@ -47,6 +66,7 @@ final class FrameController: NSObject, NSWindowDelegate {
         body.delegate = self
         bar.onButton = { [weak self] in self?.handle($0) }
         bar.onSnap = { [weak self] in self?.snap(to: $0) }
+        bar.onArrange = { [weak self] in self.map { $0.onArrange?($0) } }
         bar.onDrag = { [weak self] origin in
             guard let self else { return }
             setContent(FrameLayout.contentRect(handleBarOrigin: origin, contentSize: self.content.size),
@@ -174,11 +194,7 @@ final class FrameController: NSObject, NSWindowDelegate {
 
     /// Moves the frame (and its window) to a preset part of the screen it is on.
     private func snap(to layout: SnapLayout) {
-        let whole = content.union(FrameLayout.handleBarRect(forContent: content))
-        let center = CGPoint(x: whole.midX, y: whole.midY)
-        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(center) })
-                ?? NSScreen.screens.max(by: { $0.frame.intersection(whole).area < $1.frame.intersection(whole).area })
-                ?? NSScreen.main else { return }
+        guard let screen else { return }
         setContent(layout.contentRect(in: screen.visibleFrame), notify: true)
     }
 

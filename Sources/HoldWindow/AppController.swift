@@ -41,6 +41,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         menu.addItem(item("New Holder", #selector(newFrame), "n"))
+        menu.addItem(item("Arrange Holders…", #selector(arrangeHolders)))
         menu.addItem(.separator())
         adoptItem = NSMenuItem(title: "Adopt Window…", action: nil, keyEquivalent: "")
         adoptItem.submenu = NSMenu(title: "Adopt Window…")
@@ -91,9 +92,36 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let content = CGRect(x: visible.midX - size.width / 2 + 28 * n,
                              y: visible.midY - size.height / 2 - 28 * n,
                              width: size.width, height: size.height)
+        newHolder(content: content)
+    }
+
+    func newHolder(content: CGRect) {
         let frame = FrameController(content: content)
         frame.onClose = { [weak self] f in self?.frames.removeAll { $0 === f } }
+        frame.onArrange = { [weak self] f in self?.showArrange(on: f.screen) }
         frames.append(frame)
+    }
+
+    // MARK: - Arrange Holders
+
+    @objc func arrangeHolders() { showArrange(on: Self.screenUnderMouse()) }
+
+    /// Holders that Arrange may move on `screen`: showing (or empty) and centered there.
+    func arrangeableHolders(on screen: NSScreen) -> [FrameController] {
+        frames.filter { $0.isArrangeable && $0.screen == screen }
+    }
+
+    /// Close first (nothing stale under a moved holder), then move, then create
+    /// (so a new empty holder can't catch a window mid-move).
+    func apply(_ plan: ArrangePlan<UUID>) {
+        for id in plan.closes { frames.first { $0.id == id }?.close() }
+        for move in plan.moves { frames.first { $0.id == move.id }?.setContent(move.content, notify: true) }
+        for content in plan.creates { newHolder(content: content) }
+        log.info("arranged: moved \(plan.moves.count), created \(plan.creates.count), closed \(plan.closes.count)")
+    }
+
+    func showArrange(on screen: NSScreen?) {
+        log.info("arrange requested")
     }
 
     /// The display the user is pointing at. The menu bar sits on the screen's top edge,

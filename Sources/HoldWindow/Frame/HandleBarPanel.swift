@@ -9,6 +9,8 @@ final class HandleBarPanel: NSPanel {
     var onButton: ((Button) -> Void)?
     /// Called when the user picks a preset from the layout button's menu.
     var onSnap: ((SnapLayout) -> Void)?
+    /// Called when the user picks "Arrange Holders…" from the layout menu.
+    var onArrange: (() -> Void)?
     /// Called with the new bar origin while the user drags the bar.
     var onDrag: ((CGPoint) -> Void)?
     /// Called on a click (mouse down + up without moving) on the bar background.
@@ -116,6 +118,13 @@ final class HandleBarPanel: NSPanel {
                 menu.addItem(item)
             }
         }
+        menu.addItem(.separator())
+        let arrange = NSMenuItem(title: "Arrange Holders…", action: #selector(SnapItem.fire), keyEquivalent: "")
+        let arrangeTarget = SnapItem { [weak self] in self?.onArrange?() }
+        arrange.target = arrangeTarget
+        arrange.representedObject = arrangeTarget
+        arrange.image = NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: nil)
+        menu.addItem(arrange)
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.minY - 4), in: button)
     }
 
