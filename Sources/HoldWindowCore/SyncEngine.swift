@@ -11,6 +11,8 @@ public struct SyncEngine {
     }
 
     public private(set) var content: CGRect
+    /// The smallest size the window has accepted when asked for less (0 = not seen yet).
+    public private(set) var minimumSize: CGSize = .zero
     private let tolerance: CGFloat
     /// The window frame we last asked for; observations matching it are our own echo.
     private var expected: CGRect?
@@ -58,6 +60,12 @@ public struct SyncEngine {
     /// Call with the read-back frame after every `.setWindow`.
     public mutating func windowAccepted(actual: CGRect) -> Command {
         guard !approximatelyEqual(actual.size, content.size) else { return .none }
+        if actual.width > content.width + tolerance {
+            minimumSize.width = max(minimumSize.width, actual.width)
+        }
+        if actual.height > content.height + tolerance {
+            minimumSize.height = max(minimumSize.height, actual.height)
+        }
         content = FrameLayout.anchoredTop(content, newSize: actual.size)
         expected = content
         return .setContent(content)

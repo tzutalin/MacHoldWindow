@@ -161,12 +161,95 @@ extension Arrangement {
     }
 
     /// `order[0..<count]` fill the blocks in reading order; the rest close; spare blocks get new holders.
-    public static func plan<ID>(order: [ID], count: Int, shape: ArrangeShape, in visible: CGRect) -> ArrangePlan<ID> {
-        let content = blocks(count: count, shape: shape, in: visible).map(contentRect(ofBlock:))
+    /// `minimums` are content sizes a holder's window refused to go below (0 = none); blocks in
+    /// the same row (or column) are resized so those windows fit without overlapping a neighbour.
+    public static func plan<ID>(order: [ID], count: Int, shape: ArrangeShape, in visible: CGRect,
+                                minimums: [ID: CGSize] = [:]) -> ArrangePlan<ID> {
+        let content = blocks(order: order, count: count, shape: shape, in: visible, minimums: minimums)
+            .map(contentRect(ofBlock:))
         let filled = min(order.count, content.count)
         return ArrangePlan(
             closes: Array(order[filled...]),
             moves: (0..<filled).map { .init(id: order[$0], content: content[$0]) },
             creates: Array(content[filled...]))
+    }
+
+    /// The whole-holder blocks `plan` uses: even blocks, resized for `order`'s minimums.
+    public static func blocks<ID>(order: [ID], count: Int, shape: ArrangeShape, in visible: CGRect,
+                                  minimums: [ID: CGSize]) -> [CGRect] {
+        let even = blocks(count: count, shape: shape, in: visible)
+        let filled = min(order.count, even.count)
+        let blockMinimums = even.indices.map { i -> CGSize in
+            guard i < filled, let m = minimums[order[i]] else { return .zero }
+            return CGSize(width: m.width, height: m.height > 0 ? m.height + FrameLayout.handleBarHeight : 0)
+        }
+        return fit(even, minimums: blockMinimums)
+    }
+
+    /// The holders in `current` (already in reading order), keeping the user's order for those
+    /// still in `order` and adding newcomers after them.
+    public static func reconcile<ID: Hashable>(order: [ID], current: [ID]) -> [ID] {
+        let live = Set(current), known = Set(order)
+        return order.filter(live.contains) + current.filter { !known.contains($0) }
+    }
+
+    /// Splits `total` into `minimums.count` lengths that add up to it exactly, each at least its
+    /// minimum and the rest as even as possible. Nil when the minimums alone don't fit.
+    public static func distribute(_ total: CGFloat, minimums: [CGFloat]) -> [CGFloat]? {
+        let mins = minimums.map { $0.rounded(.up) }
+        guard !mins.isEmpty, mins.reduce(0, +) <= total else { return nil }
+        var fixed = Set<Int>()
+        var share = total / CGFloat(mins.count)
+        while let i = mins.indices.first(where: { !fixed.contains($0) && mins[$0] > share }) {
+            fixed.insert(i)
+            let free = mins.count - fixed.count
+            guard free > 0 else { break }
+            share = (total - fixed.reduce(0) { $0 + mins[$1] }) / CGFloat(free)
+        }
+        var lengths = mins.indices.map { fixed.contains($0) ? mins[$0] : share.rounded(.down) }
+        var rest = total - lengths.reduce(0, +)
+        let free = mins.indices.filter { !fixed.contains($0) }
+        for i in free where rest >= 1 { lengths[i] += 1; rest -= 1 }
+        lengths[free.last ?? lengths.count - 1] += rest
+        return lengths
+    }
+
+    /// Resizes blocks along rows, then columns, so each is at least its minimum. Rows or
+    /// columns that don't need it, or can't fit their minimums, keep their even blocks.
+    static func fit(_ blocks: [CGRect], minimums: [CGSize]) -> [CGRect] {
+        var result = blocks
+        // Rows: blocks sharing a top and bottom edge, left to right.
+        for row in Dictionary(grouping: result.indices, by: { [result[$0].minY, result[$0].maxY] }).values
+        where row.count > 1 && row.contains(where: { result[$0].width < minimums[$0].width }) {
+            let ids = row.sorted { result[$0].minX < result[$1].minX }
+            let left = result[ids[0]].minX, right = result[ids[ids.count - 1]].maxX
+            guard let widths = distribute(right - left, minimums: ids.map { minimums[$0].width }) else { continue }
+            var x = left
+            for (i, w) in zip(ids, widths) {
+                result[i].origin.x = x
+                result[i].size.width = i == ids.last ? right - x : w
+                x += w
+            }
+        }
+        // Columns: blocks sharing a left and right edge, top to bottom, with nothing else in their span.
+        for column in Dictionary(grouping: result.indices, by: { [result[$0].minX, result[$0].maxX] }).values
+        where column.count > 1 && column.contains(where: { result[$0].height < minimums[$0].height }) {
+            let span = result[column[0]]
+            let crossed = result.indices.contains { i in
+                !column.contains(i) && result[i].minX < span.maxX && result[i].maxX > span.minX
+            }
+            guard !crossed else { continue }
+            let ids = column.sorted { result[$0].maxY > result[$1].maxY }
+            let top = result[ids[0]].maxY, bottom = result[ids[ids.count - 1]].minY
+            guard let heights = distribute(top - bottom, minimums: ids.map { minimums[$0].height }) else { continue }
+            var y = top
+            for (i, h) in zip(ids, heights) {
+                let height = i == ids.last ? y - bottom : h
+                result[i].origin.y = y - height
+                result[i].size.height = height
+                y -= h
+            }
+        }
+        return result
     }
 }

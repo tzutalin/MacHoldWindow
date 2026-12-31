@@ -55,3 +55,23 @@ private let c = CGRect(x: 0, y: 0, width: 400, height: 300)
     #expect(e.windowAccepted(actual: CGRect(x: 0, y: 0, width: 400, height: 350))
             == .setContent(CGRect(x: 0, y: -50, width: 400, height: 350)))
 }
+
+@Test func refusedSizeIsLearnedAsMinimum() {
+    var e = SyncEngine(content: c); _ = e.frameChanged(to: c)
+    _ = e.windowAccepted(actual: CGRect(x: 0, y: 0, width: 500, height: 300))
+    #expect(e.minimumSize == CGSize(width: 500, height: 0))
+}
+
+@Test func minimumOnlyGrows() {
+    var e = SyncEngine(content: c); _ = e.frameChanged(to: c)
+    _ = e.windowAccepted(actual: CGRect(x: 0, y: 0, width: 500, height: 300))
+    _ = e.frameChanged(to: CGRect(x: 0, y: 0, width: 800, height: 600))
+    _ = e.windowAccepted(actual: CGRect(x: 0, y: 0, width: 800, height: 600))
+    #expect(e.minimumSize == CGSize(width: 500, height: 0))
+}
+
+@Test func windowSmallerThanAskedIsNotAMinimum() {
+    var e = SyncEngine(content: c); _ = e.frameChanged(to: c)
+    _ = e.windowAccepted(actual: CGRect(x: 0, y: 0, width: 300, height: 200))
+    #expect(e.minimumSize == .zero)
+}
