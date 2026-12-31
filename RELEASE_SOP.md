@@ -17,6 +17,7 @@ A coding agent can follow this end to end. Steps marked **(ask first)** are publ
 | App Store Connect (ASC) app record | SKU `holdwindow-mac`, primary language English (U.S.), platform macOS. The numeric Apple ID goes in `ASC_APP_ID`. |
 | **Release channel** | The notarized Developer ID DMG on GitHub Releases, linked from the website. The Mac App Store is **blocked** (section 7, sandbox check), so sections 10.1–10.3, 10.5 and 10.6 don't run until a sandboxed build passes that check. A DMG can't be uploaded to the App Store. |
 | Released | 1.0.0 (build 1), 2026-12-30: https://github.com/tzutalin/MacHoldWindow/releases/tag/v1.0.0 |
+| App Store Connect state | App record `ASC_APP_ID` 6854442584. Build 1.0.0 (1) uploaded 2026-12-30, processed, attached to the 1.0.0 version page and given to the internal TestFlight group "Internal". Version page, App Information, age rating (4+), content rights, App Privacy (Data Not Collected, published), price (Free) and availability (174 regions, no China mainland) are filled in. **Not submitted.** Build 1 is used up, so the next upload needs build 2. Submit only after the TestFlight sandbox check (section 7) passes and the user says "yes, submit" (10.6). |
 
 Environment variables (names only; values never go in the repo, logs or reports):
 
@@ -136,7 +137,7 @@ set -a; . <path>/secrets.env; set +a
 xcrun altool --list-apps -t macos -u "${APPLE_ID:-tzu.ta.lin@gmail.com}" -p @env:APP_PASSWORD | grep -i -B3 -A3 com.tzutalin.HoldWindow
 ```
 
-If the bundle id is listed, note its `ID`; that is `ASC_APP_ID`. If nothing matches, a human must create the record in the browser. `altool` can't create apps, and no ASC API key is configured. Don't automate the browser for this.
+If the bundle id is listed, note its `ID`; that is `ASC_APP_ID`. If nothing matches, a human must create the record in the browser. `altool` can't create apps, and no ASC API key is configured. Don't automate the browser for this unless the user asks; once the record exists, the user may ask an agent to fill in the other ASC pages through their logged-in browser (done for 1.0.0 with ego-browser).
 
 1. Make sure the bundle id exists: developer.apple.com › Certificates, IDs & Profiles › Identifiers (Xcode usually registers it during `make archive` with `-allowProvisioningUpdates`).
 2. https://appstoreconnect.apple.com › Apps › **+** › **New App**:
@@ -164,7 +165,7 @@ make upload-mas                           # runs altool --upload-package
 
 Also run `make dmg` to refresh `dist/HoldWindow-<version>.dmg` (notarize and staple). It uses the keychain profile from section 1.
 
-### 10.3 TestFlight (optional smoke test) — blocked
+### 10.3 TestFlight (sandbox check) — run this before 10.6
 
 TestFlight for macOS: ASC › TestFlight. Add yourself as an internal tester (no review needed for internal testing). Install from the TestFlight app on a Mac and run the sandbox check in section 7. Export compliance: the app uses no non-exempt encryption (`ITSAppUsesNonExemptEncryption` is false in Info.plist), so answer that prompt accordingly if it appears.
 
