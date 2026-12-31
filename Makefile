@@ -15,6 +15,10 @@ build: ## Debug build with SwiftPM
 test: ## Run the HoldWindowCore unit tests
 	swift test
 
+strings: ## Check app translations and App Store text limits
+	scripts/check-strings.py
+	scripts/check-store-locales.py
+
 lint: ## Check formatting with swift-format (advisory)
 	swift format lint --recursive Sources Tests
 

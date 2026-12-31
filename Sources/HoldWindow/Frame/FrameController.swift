@@ -47,8 +47,8 @@ final class FrameController: NSObject, NSWindowDelegate {
     var isArrangeable: Bool { hosted.map { !$0.isChromeHidden } ?? bar.isOnActiveSpace }
     /// What the Arrange overview calls this holder.
     var displayName: String {
-        guard let pid = hostedPID else { return "Empty holder" }
-        return NSRunningApplication(processIdentifier: pid)?.localizedName ?? "App"
+        guard let pid = hostedPID else { return L("Empty holder") }
+        return NSRunningApplication(processIdentifier: pid)?.localizedName ?? L("App")
     }
     /// The screen containing the holder's center, else the one it overlaps most.
     var screen: NSScreen? {
@@ -109,7 +109,7 @@ final class FrameController: NSObject, NSWindowDelegate {
             PermissionGate.ensureTrusted { }
         } catch {
             log.error("adopt failed: \(String(describing: error), privacy: .public)")
-            showError("This app's windows can't be hosted")
+            showError(L("This app's windows can't be hosted"))
         }
     }
 

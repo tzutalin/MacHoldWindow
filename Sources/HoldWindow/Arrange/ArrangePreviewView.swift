@@ -83,7 +83,7 @@ final class ArrangePreviewView: NSView {
             NSColor.controlAccentColor.withAlphaComponent(isNew ? 0.3 : 0.8).setStroke()
             if isNew { path.setLineDash([4, 3], count: 2, phase: 0) }
             path.stroke()
-            drawLabel(i < names.count ? names[i] : "New holder", in: r,
+            drawLabel(i < names.count ? names[i] : L("New holder"), in: r,
                       color: isNew ? .secondaryLabelColor : .labelColor)
         }
         for (k, r) in chipRects.enumerated() {

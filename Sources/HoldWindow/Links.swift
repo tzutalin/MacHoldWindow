@@ -8,9 +8,9 @@ enum Links: CaseIterable {
 
     var title: String {
         switch self {
-        case .website: "HoldWindow Website"
-        case .privacy: "Privacy Policy"
-        case .reportBug: "Report a Bug…"
+        case .website: L("HoldWindow Website")
+        case .privacy: L("Privacy Policy")
+        case .reportBug: L("Report a Bug…")
         }
     }
 

@@ -46,11 +46,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func buildMenu() -> NSMenu {
         let menu = NSMenu()
         menu.delegate = self
-        menu.addItem(item("New Holder", #selector(newFrame), "n"))
-        menu.addItem(item("Arrange Holders…", #selector(arrangeHolders)))
+        menu.addItem(item(L("New Holder"), #selector(newFrame), "n"))
+        menu.addItem(item(L("Arrange Holders…"), #selector(arrangeHolders)))
         menu.addItem(.separator())
-        adoptItem = NSMenuItem(title: "Adopt Window…", action: nil, keyEquivalent: "")
-        adoptItem.submenu = NSMenu(title: "Adopt Window…")
+        adoptItem = NSMenuItem(title: L("Adopt Window…"), action: nil, keyEquivalent: "")
+        adoptItem.submenu = NSMenu(title: L("Adopt Window…"))
         menu.addItem(adoptItem)
         #if DEBUG
         let debug = NSMenuItem(title: "Debug", action: nil, keyEquivalent: "")
@@ -60,21 +60,21 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         debugMenu.addItem(item("Raise Test (3s)", #selector(raiseTest)))
         #endif
         menu.addItem(.separator())
-        menu.addItem(item("Permissions Guide…", #selector(showPermissionsGuide)))
-        let help = NSMenuItem(title: "Help", action: nil, keyEquivalent: "")
-        help.submenu = NSMenu(title: "Help")
+        menu.addItem(item(L("Permissions Guide…"), #selector(showPermissionsGuide)))
+        let help = NSMenuItem(title: L("Help"), action: nil, keyEquivalent: "")
+        help.submenu = NSMenu(title: L("Help"))
         for link in Links.allCases {
             let i = item(link.title, #selector(openLink(_:)))
             i.representedObject = link.url
             help.submenu?.addItem(i)
         }
         help.submenu?.addItem(.separator())
-        let version = NSMenuItem(title: "HoldWindow \(Links.appVersion)", action: nil, keyEquivalent: "")
+        let version = NSMenuItem(title: L("HoldWindow %@", Links.appVersion), action: nil, keyEquivalent: "")
         version.isEnabled = false
         help.submenu?.addItem(version)
         menu.addItem(help)
         menu.addItem(.separator())
-        menu.addItem(item("Quit HoldWindow", #selector(quit), "q"))
+        menu.addItem(item(L("Quit HoldWindow"), #selector(quit), "q"))
         return menu
     }
 
@@ -205,7 +205,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             !hosted.contains { $0.isSameWindow(as: c.window) }
         }
         if candidates.isEmpty {
-            let none = NSMenuItem(title: "No windows", action: nil, keyEquivalent: "")
+            let none = NSMenuItem(title: L("No windows"), action: nil, keyEquivalent: "")
             none.isEnabled = false
             sub.addItem(none)
         }
@@ -286,7 +286,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard !reRaiseDisabled else { return }
         reRaiseDisabled = true
         let alert = NSAlert()
-        alert.messageText = "Auto re-raise isn't possible on this Mac without stealing focus; click the holder's bar to bring the window forward."
+        alert.messageText = L("Auto re-raise isn't possible on this Mac without stealing focus; click the holder's bar to bring the window forward.")
         alert.runModal()
     }
 

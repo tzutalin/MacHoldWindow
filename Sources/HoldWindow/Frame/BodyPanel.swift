@@ -28,8 +28,8 @@ final class BodyPanel: NSPanel {
 
 private final class BodyView: NSView {
     var highlighted = false { didSet { needsDisplay = true } }
-    var message: String? { didSet { label.stringValue = message ?? "Drag a window here" } }
-    private let label = NSTextField(labelWithString: "Drag a window here")
+    var message: String? { didSet { label.stringValue = message ?? L("Drag a window here") } }
+    private let label = NSTextField(labelWithString: L("Drag a window here"))
 
     override init(frame: NSRect) {
         super.init(frame: frame)

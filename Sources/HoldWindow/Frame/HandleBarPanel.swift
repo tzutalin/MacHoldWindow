@@ -24,7 +24,7 @@ final class HandleBarPanel: NSPanel {
     var isHosting = false
 
     init() {
-        pinButton = Self.symbolButton("pin", "Pin on top")
+        pinButton = Self.symbolButton("pin", L("Pin on top"))
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                    backing: .buffered, defer: false)
         isOpaque = false
@@ -46,15 +46,15 @@ final class HandleBarPanel: NSPanel {
 
         let buttons: [(NSButton, Button)] = [
             (pinButton, .pin),
-            (Self.symbolButton("rectangle.split.2x2", "Move to part of the screen"), .layout),
-            (Self.symbolButton("arrow.up.left.and.arrow.down.right", "Fit window to holder"), .refit),
-            (Self.symbolButton("eject", "Release window"), .release),
-            (Self.symbolButton("xmark", "Close holder"), .close),
+            (Self.symbolButton("rectangle.split.2x2", L("Move to part of the screen")), .layout),
+            (Self.symbolButton("arrow.up.left.and.arrow.down.right", L("Fit window to holder")), .refit),
+            (Self.symbolButton("eject", L("Release window")), .release),
+            (Self.symbolButton("xmark", L("Close holder")), .close),
         ]
         HoverTip.attach(to: bar) { [weak self] in
             self?.isHosting == true
-                ? "Drag to move the holder and its window · Click to bring the window forward"
-                : "Drag to move the holder · Drag any app's window onto the holder to put it inside"
+                ? L("Drag to move the holder and its window · Click to bring the window forward")
+                : L("Drag to move the holder · Drag any app's window onto the holder to put it inside")
         }
         let stack = NSStackView()
         stack.orientation = .horizontal
@@ -72,8 +72,8 @@ final class HandleBarPanel: NSPanel {
         }
         let grip = GripView()
         grip.panel = self
-        grip.setAccessibilityLabel("Resize holder")
-        HoverTip.attach(to: grip) { "Drag to resize the holder (the window resizes with it)" }
+        grip.setAccessibilityLabel(L("Resize holder"))
+        HoverTip.attach(to: grip) { L("Drag to resize the holder (the window resizes with it)") }
         for v in [stack, grip] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             bar.addSubview(v)
@@ -91,7 +91,7 @@ final class HandleBarPanel: NSPanel {
 
     func setPinned(_ pinned: Bool) {
         isPinned = pinned
-        let label = pinned ? "Unpin" : "Pin on top"
+        let label = pinned ? L("Unpin") : L("Pin on top")
         pinButton.image = NSImage(systemSymbolName: pinned ? "pin.fill" : "pin",
                                   accessibilityDescription: label)
         pinButton.contentTintColor = pinned ? .controlAccentColor : nil
@@ -110,7 +110,7 @@ final class HandleBarPanel: NSPanel {
         for (i, group) in groups.enumerated() {
             if i > 0 { menu.addItem(.separator()) }
             for layout in group {
-                let item = NSMenuItem(title: layout.title, action: #selector(SnapItem.fire), keyEquivalent: "")
+                let item = NSMenuItem(title: L(layout.title), action: #selector(SnapItem.fire), keyEquivalent: "")
                 let target = SnapItem { [weak self] in self?.onSnap?(layout) }
                 item.target = target
                 item.representedObject = target   // keeps the target alive with the menu
@@ -119,7 +119,7 @@ final class HandleBarPanel: NSPanel {
             }
         }
         menu.addItem(.separator())
-        let arrange = NSMenuItem(title: "Arrange Holders…", action: #selector(SnapItem.fire), keyEquivalent: "")
+        let arrange = NSMenuItem(title: L("Arrange Holders…"), action: #selector(SnapItem.fire), keyEquivalent: "")
         let arrangeTarget = SnapItem { [weak self] in self?.onArrange?() }
         arrange.target = arrangeTarget
         arrange.representedObject = arrangeTarget
@@ -132,12 +132,12 @@ final class HandleBarPanel: NSPanel {
     private func tip(for button: Button) -> String {
         switch button {
         case .pin:
-            isPinned ? "Unpin: stop keeping this holder above other windows"
-                     : "Pin on top: keep this holder and its window above other windows"
-        case .layout: "Move to part of the screen: left or right half, a quarter, a third, or fill"
-        case .refit: "Fit window to holder: snap the window back to fill this holder"
-        case .release: "Release window: let it go and leave it where it is"
-        case .close: "Close holder: release the window, then remove this holder"
+            isPinned ? L("Unpin: stop keeping this holder above other windows")
+                     : L("Pin on top: keep this holder and its window above other windows")
+        case .layout: L("Move to part of the screen: left or right half, a quarter, a third, or fill")
+        case .refit: L("Fit window to holder: snap the window back to fill this holder")
+        case .release: L("Release window: let it go and leave it where it is")
+        case .close: L("Close holder: release the window, then remove this holder")
         }
     }
 

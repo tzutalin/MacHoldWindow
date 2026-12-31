@@ -54,7 +54,7 @@ final class DragDetector {
                 // The drop can't work without Accessibility: say so on the frame and open
                 // the guide, whose "Open System Settings" goes straight to the right pane.
                 log.info("drop on a frame without Accessibility: showing the setup guide")
-                frames().first { $0.id == blocked }?.showError("Turn on Accessibility for HoldWindow to drag windows in")
+                frames().first { $0.id == blocked }?.showError(L("Turn on Accessibility for HoldWindow to drag windows in"))
                 PermissionGate.showGuide()
                 return
             }

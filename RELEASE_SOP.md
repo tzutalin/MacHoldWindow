@@ -17,7 +17,7 @@ A coding agent can follow this end to end. Steps marked **(ask first)** are publ
 | App Store Connect (ASC) app record | SKU `holdwindow-mac`, primary language English (U.S.), platform macOS. The numeric Apple ID goes in `ASC_APP_ID`. |
 | **Release channel** | The notarized Developer ID DMG on GitHub Releases, linked from the website. The Mac App Store is **blocked** (section 7, sandbox check), so sections 10.1–10.3, 10.5 and 10.6 don't run until a sandboxed build passes that check. A DMG can't be uploaded to the App Store. |
 | Released | 1.0.0 (build 1), 2026-12-30: https://github.com/tzutalin/MacHoldWindow/releases/tag/v1.0.0 |
-| App Store Connect state | App record `ASC_APP_ID` 6854442584. Build 1.0.0 (1) uploaded 2026-12-30, processed, attached to the 1.0.0 version page and given to the internal TestFlight group "Internal". Version page, App Information, age rating (4+), content rights, App Privacy (Data Not Collected, published), price (Free) and availability (174 regions, no China mainland) are filled in. **Not submitted.** Build 1 is used up, so the next upload needs build 2. Submit only after the TestFlight sandbox check (section 7) passes and the user says "yes, submit" (10.6). |
+| App Store Connect state | App record `ASC_APP_ID` 6854442584. Version **1.1.0 (build 2)**, localized into 50 App Store locales and 46 app languages, **submitted for review 2026-12-31 (Waiting for Review)**. Build 1.0.0 (1) is on the TestFlight group "Internal" only. App Information, age rating (4+), content rights, App Privacy (Data Not Collected, published), price (Free) and availability (174 regions, no China mainland) are filled in. The next upload needs build 3. |
 
 Environment variables (names only; values never go in the repo, logs or reports):
 
@@ -54,6 +54,7 @@ git config user.email          # tzu.ta.lin@gmail.com
 
 ```sh
 make test                      # all Swift Testing tests pass
+make strings                   # every app language has every key; App Store text within limits
 make lint                      # advisory; don't introduce new warnings in files you touched
 gitleaks git --no-banner .     # no leaks
 ```
@@ -175,18 +176,13 @@ TestFlight for macOS: ASC › TestFlight. Add yourself as an internal tester (no
    `gh release create v<version> dist/HoldWindow-<version>.dmg dist/HoldWindow-<version>.dmg.sha256 -R tzutalin/MacHoldWindow --title "HoldWindow <version>" --notes-file <notes>`
 2. Pushing `main` redeploys Pages. Then run `make site-check`.
 
-### 10.5 Fill in the version page — blocked
+### 10.5 Fill in the version page
 
-In ASC › Distribution › macOS › the version (create `<version>` with **+** if needed), fill in every locale from `packaging/app-store/metadata.md` (the source of truth; the table below is a summary):
+In ASC › Distribution › macOS › the version (create `<version>` with **+** if needed), fill in every locale from `packaging/app-store/locales/*.json` (the source of truth, 50 locales; see `packaging/app-store/metadata.md` for the locale-code mapping). Name is `HoldWindow` in every locale. Run `make strings` first.
 
-| Locale | Subtitle | Keywords | What's New (1.0.0) |
-|---|---|---|---|
-| en-US (primary) | Pin & hold any app window | window,manager,always on top,float,pin,snap,resize,layout,organizer,tile,picture,overlay,menu bar | First release. Create holders, drag any app's window in, pin it on top, move and resize it together, and make full screen fill the holder. Arrange Holders tiles them evenly across a display, as one or many. |
-| zh-Hant | 視窗釘選置頂與框架管理 | 視窗,管理,置頂,釘選,浮動,分割,調整大小,排列,選單列,效率,多工,畫面 | 首次發佈。建立框架、拖入任何 App 的視窗、釘選置頂、一起移動與調整大小，全螢幕會填滿框架；「Arrange Holders」可把框架平均排滿螢幕。 |
-| zh-Hans | 窗口置顶固定与框架管理 | 窗口,管理,置顶,固定,悬浮,分屏,调整大小,排列,菜单栏,效率,多任务,工具 | 首次发布。创建框架、拖入任何应用的窗口、置顶固定、一起移动和调整大小，全屏会填满框架；“Arrange Holders”可把框架平均铺满屏幕。 |
-| ja | ウインドウを固定・最前面に | ウィンドウ,管理,最前面,固定,フロート,リサイズ,配置,整理,メニューバー | 初回リリース。フレームを作成し、任意のアプリのウインドウを入れて最前面に固定、一緒に移動・リサイズでき、フルスクリーンはフレームに収まります。「Arrange Holders」でフレームを画面に均等配置できます。 |
+Adding a locale in App Information creates its version localization too, so update that record rather than creating a second one. With 50 locales, the web UI is slow; filling them through the logged-in ASC page's own data requests (`/iris/v1/appInfoLocalizations`, `/iris/v1/appStoreVersionLocalizations`) is allowed when the user asks for browser automation (10.1). Screenshots fall back to the primary locale.
 
-Name is `HoldWindow` in every locale. Also paste each locale's Promotional text and Description from `metadata.md`. Limits: name and subtitle 30 characters, keywords 100 bytes (comma-separated, no spaces after commas, no words already in the name or subtitle), promotional text 170.
+When a release changes user-facing text, add the new key to `Resources/en.lproj/Localizable.strings` and translate it into every other `.lproj` before archiving; `make strings` fails otherwise.
 
 Fixed fields:
 

@@ -11,8 +11,8 @@ settings:
     SWIFT_VERSION: "6.0"
     DEVELOPMENT_TEAM: L4F845TMUG
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.1.0"
+    CURRENT_PROJECT_VERSION: "2"
 targets:
   HoldWindowCore:
     type: library.static
@@ -29,6 +29,9 @@ targets:
     sources:
       - path: ../Sources/HoldWindow
       - path: ../Resources/AppIcon.icns
+        buildPhase: resources
+      - path: ../Resources
+        includes: ["*.lproj/**"]
         buildPhase: resources
     dependencies:
       - target: HoldWindowCore

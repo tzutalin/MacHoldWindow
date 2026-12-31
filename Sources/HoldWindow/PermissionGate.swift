@@ -95,10 +95,10 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
     private let window: NSWindow
     private let statusIcon = NSImageView()
     private let statusLabel = NSTextField(labelWithString: "")
-    private let settingsButton = NSButton(title: "Open System Settings", target: nil, action: nil)
-    private let createButton = NSButton(title: "Create First Holder", target: nil, action: nil)
-    private let doneButton = NSButton(title: "Done", target: nil, action: nil)
-    private let revealButton = NSButton(title: "Show HoldWindow.app", target: nil, action: nil)
+    private let settingsButton = NSButton(title: L("Open System Settings"), target: nil, action: nil)
+    private let createButton = NSButton(title: L("Create First Holder"), target: nil, action: nil)
+    private let doneButton = NSButton(title: L("Done"), target: nil, action: nil)
+    private let revealButton = NSButton(title: L("Show HoldWindow.app"), target: nil, action: nil)
     private let steps = NSStackView()
     private let help = NSStackView()
     private let preview = SettingsPreview()
@@ -107,13 +107,13 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
     private let mirrorSection = NSStackView()
     private let mirrorIcon = NSImageView()
     private let mirrorLabel = NSTextField(wrappingLabelWithString: "")
-    private let mirrorButton = NSButton(title: "Allow Screen Recording", target: nil, action: nil)
+    private let mirrorButton = NSButton(title: L("Allow Screen Recording"), target: nil, action: nil)
 
     override init() {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 540, height: 10),
                           styleMask: [.titled, .closable], backing: .buffered, defer: false)
         super.init()
-        window.title = "Set Up HoldWindow"
+        window.title = L("Set Up HoldWindow")
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.contentView = buildContent()
@@ -161,17 +161,17 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
                                    accessibilityDescription: nil)
         mirrorIcon.contentTintColor = mirror ? .systemGreen : .tertiaryLabelColor
         mirrorLabel.stringValue = mirror
-            ? "Screen Recording is on."
-            : "Off. After you turn it on, choose Quit & Reopen when macOS asks."
+            ? L("Screen Recording is on.")
+            : L("Off. After you turn it on, choose Quit & Reopen when macOS asks.")
         mirrorButton.isHidden = mirror
         let symbol = trusted ? "checkmark.circle.fill" : "exclamationmark.circle.fill"
         statusIcon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
         statusIcon.contentTintColor = trusted ? .systemGreen : .systemOrange
         statusLabel.stringValue = trusted
-            ? "Accessibility is on. HoldWindow is ready."
-            : "Waiting for you to turn on HoldWindow. This updates by itself."
+            ? L("Accessibility is on. HoldWindow is ready.")
+            : L("Waiting for you to turn on HoldWindow. This updates by itself.")
         preview.isOn = trusted
-        titleLabel.stringValue = trusted ? "You're all set" : "Allow HoldWindow to move your windows"
+        titleLabel.stringValue = trusted ? L("You're all set") : L("Allow HoldWindow to move your windows")
         steps.isHidden = trusted
         help.isHidden = trusted
         nextStep.isHidden = !trusted
@@ -191,13 +191,9 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
         let title = titleLabel
         title.font = .boldSystemFont(ofSize: 16)
 
-        let why = wrapping("""
-        HoldWindow keeps a window snapped inside a holder by moving and resizing it for you. \
-        macOS only lets apps do that after you turn them on under Accessibility. \
-        This is the one permission HoldWindow needs. It never reads what you type.
-        """)
+        let why = wrapping(L("HoldWindow keeps a window snapped inside a holder by moving and resizing it for you. macOS only lets apps do that after you turn them on under Accessibility. This is the one permission HoldWindow needs. It never reads what you type."))
 
-        let mirrorTitle = NSTextField(labelWithString: "Optional: keep pinned windows in view")
+        let mirrorTitle = NSTextField(labelWithString: L("Optional: keep pinned windows in view"))
         mirrorTitle.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
         mirrorIcon.symbolConfiguration = .init(pointSize: 14, weight: .regular)
         let mirrorStatus = NSStackView(views: [mirrorIcon, mirrorLabel])
@@ -205,12 +201,7 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
         mirrorButton.target = self; mirrorButton.action = #selector(openScreenRecording)
         mirrorSection.setViews([
             mirrorTitle,
-            wrapping("""
-            macOS doesn't let one app float another app's window. When something covers a pinned \
-            window, HoldWindow shows a live view of it on top instead; click the view to use the window. \
-            That needs Screen Recording. The view is only drawn on your screen: nothing is recorded, \
-            saved or sent anywhere.
-            """),
+            wrapping(L("macOS doesn't let one app float another app's window. When something covers a pinned window, HoldWindow shows a live view of it on top instead; click the view to use the window. That needs Screen Recording. The view is only drawn on your screen: nothing is recorded, saved or sent anywhere.")),
             mirrorStatus,
             mirrorButton,
         ], in: .top)
@@ -222,29 +213,29 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
         // the user has to add it with "+".
         let sandboxed = ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil
         let first = sandboxed
-            ? "Click Open System Settings. It opens Privacy & Security › Accessibility. Click + below the list, choose HoldWindow in Applications and click Open."
-            : "Click Open System Settings. It opens Privacy & Security › Accessibility, with HoldWindow already in the list. If macOS shows its own request first, choose Open System Settings there."
+            ? L("Click Open System Settings. It opens Privacy & Security › Accessibility. Click + below the list, choose HoldWindow in Applications and click Open.")
+            : L("Click Open System Settings. It opens Privacy & Security › Accessibility, with HoldWindow already in the list. If macOS shows its own request first, choose Open System Settings there.")
         for (i, text) in [
             first,
-            "Turn on the switch next to HoldWindow, like the picture above. macOS may ask for your password or Touch ID.",
-            "Come back here. This window turns green on its own; there's nothing to restart.",
+            L("Turn on the switch next to HoldWindow, like the picture above. macOS may ask for your password or Touch ID."),
+            L("Come back here. This window turns green on its own; there's nothing to restart."),
         ].enumerated() { steps.addArrangedSubview(step(i + 1, text)) }
         steps.orientation = .vertical
         steps.alignment = .leading
         steps.spacing = 8
 
-        let helpTitle = NSTextField(labelWithString: "Having trouble?")
+        let helpTitle = NSTextField(labelWithString: L("Having trouble?"))
         helpTitle.font = .boldSystemFont(ofSize: NSFont.smallSystemFontSize)
         help.setViews([
             helpTitle,
-            small("• HoldWindow isn't in the list: click + below the list and choose HoldWindow.app (Show HoldWindow.app opens its folder)."),
-            small("• The switch is already on but this still says waiting: select HoldWindow, remove it with −, then add it again with + and turn it on. This happens after the app is updated."),
+            small(L("• HoldWindow isn't in the list: click + below the list and choose HoldWindow.app (Show HoldWindow.app opens its folder).")),
+            small(L("• The switch is already on but this still says waiting: select HoldWindow, remove it with −, then add it again with + and turn it on. This happens after the app is updated.")),
         ], in: .top)
         help.orientation = .vertical
         help.alignment = .leading
         help.spacing = 4
 
-        nextStep.stringValue = "Next: create a holder, then drag any app's window onto it. You can always make more from the HoldWindow icon in the menu bar."
+        nextStep.stringValue = L("Next: create a holder, then drag any app's window onto it. You can always make more from the HoldWindow icon in the menu bar.")
         nextStep.lineBreakMode = .byWordWrapping
         nextStep.maximumNumberOfLines = 0
         nextStep.preferredMaxLayoutWidth = 496
@@ -331,7 +322,7 @@ private final class SettingsPreview: NSView {
         NSColor.controlBackgroundColor.setFill(); bg.fill()
         NSColor.separatorColor.setStroke(); bg.stroke()
 
-        let path = "System Settings  ›  Privacy & Security  ›  Accessibility" as NSString
+        let path = L("System Settings  ›  Privacy & Security  ›  Accessibility") as NSString
         path.draw(at: NSPoint(x: 14, y: box.maxY - 26), withAttributes: [
             .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
             .foregroundColor: NSColor.secondaryLabelColor,
@@ -356,7 +347,7 @@ private final class SettingsPreview: NSView {
 
         // Arrow pointing at the switch while it still needs turning on.
         if !isOn {
-            let label = "Turn this on" as NSString
+            let label = L("Turn this on") as NSString
             let attrs: [NSAttributedString.Key: Any] = [
                 .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold),
                 .foregroundColor: NSColor.systemOrange,

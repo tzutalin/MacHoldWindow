@@ -43,7 +43,7 @@ final class ArrangeOverviewWindow: NSObject, NSWindowDelegate {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 10),
                           styleMask: [.titled, .closable], backing: .buffered, defer: false)
         super.init()
-        window.title = "Arrange Holders"
+        window.title = L("Arrange Holders")
         window.isReleasedWhenClosed = false
         window.level = .modalPanel   // above pinned holders (.floating), so the preview is never covered
         window.delegate = self
@@ -67,7 +67,7 @@ final class ArrangeOverviewWindow: NSObject, NSWindowDelegate {
         let fake: [ArrangeItem] = [
             .init(id: UUID(), rect: CGRect(x: 0, y: 500, width: 600, height: 400), isEmpty: false, isPinned: false, name: "Safari"),
             .init(id: UUID(), rect: CGRect(x: 700, y: 500, width: 600, height: 400), isEmpty: false, isPinned: true, name: "TextEdit"),
-            .init(id: UUID(), rect: CGRect(x: 0, y: 0, width: 600, height: 400), isEmpty: true, isPinned: false, name: "Empty holder"),
+            .init(id: UUID(), rect: CGRect(x: 0, y: 0, width: 600, height: 400), isEmpty: true, isPinned: false, name: L("Empty holder")),
         ]
         load(screen: nil, visible: CGRect(x: 0, y: 0, width: 1440, height: 875), items: fake)
         displayRow.isHidden = true
@@ -107,14 +107,14 @@ final class ArrangeOverviewWindow: NSObject, NSWindowDelegate {
         shapes = Arrangement.shapes(for: count, in: visible)
         if !shapes.contains(shape) { shape = Arrangement.defaultShape(count: count, in: visible) }
 
-        countLabel.stringValue = count == 1 ? "1 holder" : "\(count) holders"
+        countLabel.stringValue = count == 1 ? L("1 holder") : L("%lld holders", count)
         stepper.minValue = Double(counts.first ?? 1)
         stepper.maxValue = Double(counts.last ?? 1)
         stepper.integerValue = count
 
         shapeControl.segmentCount = shapes.count
         for (i, s) in shapes.enumerated() {
-            shapeControl.setLabel(s.title, forSegment: i)
+            shapeControl.setLabel(L(s.title), forSegment: i)
             shapeControl.setWidth(0, forSegment: i)
         }
         shapeControl.selectedSegment = shapes.firstIndex(of: shape) ?? 0
@@ -123,15 +123,15 @@ final class ArrangeOverviewWindow: NSObject, NSWindowDelegate {
         let names = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0.name) })
         let closing = Array(order.dropFirst(count))
         closingLabel.stringValue = closing.isEmpty ? "" :
-            "Will close: " + closing.compactMap { names[$0] }.joined(separator: ", ")
-            + ". Their windows stay where they are."
+            L("Will close: %@. Their windows stay where they are.",
+              ListFormatter.localizedString(byJoining: closing.compactMap { names[$0] }))
         closingLabel.isHidden = closing.isEmpty
 
         preview.visible = visible
         preview.blocks = Arrangement.blocks(count: count, shape: shape, in: visible)
         preview.holderCount = min(order.count, count)
         preview.names = order.prefix(count).compactMap { names[$0] }
-            + Array(repeating: "New holder", count: max(0, count - order.count))
+            + Array(repeating: L("New holder"), count: max(0, count - order.count))
             + closing.compactMap { names[$0] }
         previewHeight.constant = preview.preferredHeight(forWidth: Self.previewWidth)
     }
@@ -192,24 +192,24 @@ final class ArrangeOverviewWindow: NSObject, NSWindowDelegate {
         displayPopup.target = self
         displayPopup.action = #selector(displayChanged)
         displayRow.orientation = .horizontal
-        displayRow.addArrangedSubview(NSTextField(labelWithString: "Display"))
+        displayRow.addArrangedSubview(NSTextField(labelWithString: L("Display")))
         displayRow.addArrangedSubview(displayPopup)
 
         stepper.target = self
         stepper.action = #selector(countChanged)
         stepper.increment = 1
         stepper.valueWraps = false
-        let countRow = NSStackView(views: [NSTextField(labelWithString: "Holders"), countLabel, stepper])
+        let countRow = NSStackView(views: [NSTextField(labelWithString: L("Holders")), countLabel, stepper])
         countRow.orientation = .horizontal
 
         shapeControl.target = self
         shapeControl.action = #selector(shapeChanged)
         shapeControl.trackingMode = .selectOne
         shapeRow.orientation = .horizontal
-        shapeRow.addArrangedSubview(NSTextField(labelWithString: "Shape"))
+        shapeRow.addArrangedSubview(NSTextField(labelWithString: L("Shape")))
         shapeRow.addArrangedSubview(shapeControl)
 
-        let hint = NSTextField(wrappingLabelWithString: "Drag a block onto another to swap.")
+        let hint = NSTextField(wrappingLabelWithString: L("Drag a block onto another to swap."))
         hint.textColor = .secondaryLabelColor
         closingLabel.textColor = .secondaryLabelColor
         for label in [hint, closingLabel] { label.preferredMaxLayoutWidth = 250 }
@@ -230,9 +230,9 @@ final class ArrangeOverviewWindow: NSObject, NSWindowDelegate {
         main.alignment = .top
         main.spacing = 20
 
-        let cancelButton = NSButton(title: "Cancel", target: self, action: #selector(cancel))
+        let cancelButton = NSButton(title: L("Cancel"), target: self, action: #selector(cancel))
         cancelButton.keyEquivalent = "\u{1b}"
-        let arrangeButton = NSButton(title: "Arrange", target: self, action: #selector(arrange))
+        let arrangeButton = NSButton(title: L("Arrange"), target: self, action: #selector(arrange))
         arrangeButton.keyEquivalent = "\r"
         let buttons = NSStackView(views: [NSView(), cancelButton, arrangeButton])
         buttons.orientation = .horizontal

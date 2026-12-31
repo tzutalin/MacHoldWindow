@@ -117,7 +117,7 @@ private final class MirrorPanel: NSPanel {
         collectionBehavior = [.fullScreenAuxiliary]
         view.onClick = { [weak self] in self?.onClick?() }
         contentView = view
-        HoverTip.attach(to: view) { "Live view of the pinned window · Click to use it" }
+        HoverTip.attach(to: view) { L("Live view of the pinned window · Click to use it") }
     }
 
     /// Draws `surface`; returns true when this made the panel appear.
