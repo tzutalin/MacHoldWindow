@@ -12,6 +12,8 @@ final class HostedWindow {
     var onVisibilityChange: (() -> Void)?
     /// While true (window off-screen), we never snap the window back.
     var isChromeHidden = false
+    /// The smallest size this window has insisted on (0 = never refused one).
+    var minimumSize: CGSize { engine.minimumSize }
 
     private var engine: SyncEngine
     private var gate = FullScreenGate()

@@ -59,6 +59,8 @@ final class FrameController: NSObject, NSWindowDelegate {
             ?? NSScreen.main
     }
     var hostedPID: pid_t? { hosted?.window.pid }
+    /// The smallest content size the hosted window accepts, as far as we've seen.
+    var minimumContent: CGSize { hosted?.minimumSize ?? .zero }
 
     init(content: CGRect) {
         self.content = content

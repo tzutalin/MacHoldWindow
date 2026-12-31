@@ -103,11 +103,14 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
     private let help = NSStackView()
     private let preview = SettingsPreview()
     private let nextStep = NSTextField(labelWithString: "")
+    private let iconHint = NSTextField(wrappingLabelWithString: L("Can't see the icon in the menu bar? Open HoldWindow again to show its menu."))
     private let titleLabel = NSTextField(labelWithString: "")
     private let mirrorSection = NSStackView()
     private let mirrorIcon = NSImageView()
     private let mirrorLabel = NSTextField(wrappingLabelWithString: "")
     private let mirrorButton = NSButton(title: L("Allow Screen Recording"), target: nil, action: nil)
+    /// The app the user was in when the guide opened; it gets focus back on close.
+    private var previousApp: NSRunningApplication?
 
     override init() {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 540, height: 10),
@@ -115,12 +118,16 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
         super.init()
         window.title = L("Set Up HoldWindow")
         window.isReleasedWhenClosed = false
+        window.level = .modalPanel   // above pinned holders (.floating), which would otherwise cover it
         window.delegate = self
         window.contentView = buildContent()
+        applyLayoutDirection(window.contentView!)
         window.center()
     }
 
     func show() {
+        let front = NSWorkspace.shared.frontmostApplication
+        if !window.isVisible, front != .current { previousApp = front }
         window.makeKeyAndOrderFront(nil)
         // activate() is cooperative and loses to the app the user just dragged from,
         // so put the guide in front even while we stay inactive.
@@ -153,7 +160,15 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
         try? rep.representation(using: .png, properties: [:])?.write(to: url)
     }
 
-    func windowWillClose(_ notification: Notification) { PermissionGate.guideClosed() }
+    func windowWillClose(_ notification: Notification) {
+        PermissionGate.guideClosed()
+        // Hand focus back to where the user was (the other allowed use of activate, besides
+        // clicking a holder's bar or mirror). Skipped if they already moved on.
+        let previous = previousApp
+        previousApp = nil
+        guard NSApp.isActive, let previous, !previous.isTerminated else { return }
+        previous.activate()
+    }
 
     func update(trusted: Bool, mirror: Bool) {
         mirrorSection.isHidden = !trusted
@@ -175,6 +190,7 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
         steps.isHidden = trusted
         help.isHidden = trusted
         nextStep.isHidden = !trusted
+        iconHint.isHidden = !trusted
         settingsButton.isHidden = trusted
         revealButton.isHidden = trusted
         createButton.isHidden = !trusted
@@ -239,6 +255,9 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
         nextStep.lineBreakMode = .byWordWrapping
         nextStep.maximumNumberOfLines = 0
         nextStep.preferredMaxLayoutWidth = 496
+        iconHint.preferredMaxLayoutWidth = 496
+        iconHint.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        iconHint.textColor = .secondaryLabelColor
 
         statusIcon.symbolConfiguration = .init(pointSize: 16, weight: .regular)
         let status = NSStackView(views: [statusIcon, statusLabel])
@@ -252,21 +271,29 @@ private final class PermissionGuideWindow: NSObject, NSWindowDelegate {
         spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
         let buttons = NSStackView(views: [revealButton, spacer, doneButton, settingsButton, createButton])
 
-        let stack = NSStackView(views: [title, why, preview, steps, help, nextStep, status, mirrorSection, buttons])
+        let stack = NSStackView(views: [title, why, preview, steps, help, nextStep, iconHint, status, mirrorSection, buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 14
-        stack.edgeInsets = NSEdgeInsets(top: 20, left: 22, bottom: 20, right: 22)
         stack.setCustomSpacing(18, after: preview)
         stack.setCustomSpacing(22, after: status)
+        // Margins come from the container, not stack.edgeInsets: a right-to-left stack
+        // applies its insets to the wrong side.
+        let root = NSView()
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(stack)
         NSLayoutConstraint.activate([
-            stack.widthAnchor.constraint(equalToConstant: 540),
-            buttons.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44),
-            preview.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44),
-            mirrorSection.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44),
+            root.widthAnchor.constraint(equalToConstant: 540),
+            stack.topAnchor.constraint(equalTo: root.topAnchor, constant: 20),
+            stack.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -20),
+            stack.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 22),
+            stack.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -22),
+            buttons.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            preview.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            mirrorSection.widthAnchor.constraint(equalTo: stack.widthAnchor),
             mirrorLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 470),
         ])
-        return stack
+        return root
     }
 
     private func wrapping(_ text: String, width: CGFloat = 496) -> NSTextField {
@@ -318,12 +345,20 @@ private final class SettingsPreview: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         let box = bounds.insetBy(dx: 0.5, dy: 0.5)
+        // Laid out left to right; in a right-to-left language every rect is mirrored
+        // across the box, so the row reads like System Settings does there.
+        func m(_ r: NSRect) -> NSRect {
+            isRightToLeft ? NSRect(x: box.minX + box.maxX - r.maxX, y: r.minY, width: r.width, height: r.height) : r
+        }
+        func text(_ s: NSString, x: CGFloat, y: CGFloat, _ attrs: [NSAttributedString.Key: Any]) {
+            let size = s.size(withAttributes: attrs)
+            s.draw(at: m(NSRect(x: x, y: y, width: size.width, height: size.height)).origin, withAttributes: attrs)
+        }
         let bg = NSBezierPath(roundedRect: box, xRadius: 10, yRadius: 10)
         NSColor.controlBackgroundColor.setFill(); bg.fill()
         NSColor.separatorColor.setStroke(); bg.stroke()
 
-        let path = L("System Settings  ›  Privacy & Security  ›  Accessibility") as NSString
-        path.draw(at: NSPoint(x: 14, y: box.maxY - 26), withAttributes: [
+        text(L("System Settings  ›  Privacy & Security  ›  Accessibility") as NSString, x: 14, y: box.maxY - 26, [
             .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
             .foregroundColor: NSColor.secondaryLabelColor,
         ])
@@ -333,17 +368,18 @@ private final class SettingsPreview: NSView {
         // Row: app icon, name, switch.
         let rowMidY = (box.maxY - 34) / 2
         let icon = NSApp.applicationIconImage ?? NSImage()
-        icon.draw(in: NSRect(x: 14, y: rowMidY - 14, width: 28, height: 28))
-        ("HoldWindow" as NSString).draw(at: NSPoint(x: 52, y: rowMidY - 9), withAttributes: [
+        icon.draw(in: m(NSRect(x: 14, y: rowMidY - 14, width: 28, height: 28)))
+        text("HoldWindow", x: 52, y: rowMidY - 9, [
             .font: NSFont.systemFont(ofSize: 14, weight: .medium),
             .foregroundColor: NSColor.labelColor,
         ])
         let sw = NSRect(x: box.maxX - 14 - 44, y: rowMidY - 12, width: 44, height: 24)
-        let track = NSBezierPath(roundedRect: sw, xRadius: 12, yRadius: 12)
+        let track = NSBezierPath(roundedRect: m(sw), xRadius: 12, yRadius: 12)
         (isOn ? NSColor.controlAccentColor : NSColor.systemGray.withAlphaComponent(0.4)).setFill()
         track.fill()
+        // "On" puts the knob at the trailing end, which is the left end right to left.
         let knob = NSRect(x: isOn ? sw.maxX - 22 : sw.minX + 2, y: sw.minY + 2, width: 20, height: 20)
-        NSColor.white.setFill(); NSBezierPath(ovalIn: knob).fill()
+        NSColor.white.setFill(); NSBezierPath(ovalIn: m(knob)).fill()
 
         // Arrow pointing at the switch while it still needs turning on.
         if !isOn {
@@ -353,13 +389,14 @@ private final class SettingsPreview: NSView {
                 .foregroundColor: NSColor.systemOrange,
             ]
             let size = label.size(withAttributes: attrs)
-            label.draw(at: NSPoint(x: sw.minX - 30 - size.width, y: rowMidY - size.height / 2), withAttributes: attrs)
+            text(label, x: sw.minX - 30 - size.width, y: rowMidY - size.height / 2, attrs)
+            func pt(_ x: CGFloat, _ y: CGFloat) -> NSPoint { isRightToLeft ? NSPoint(x: box.minX + box.maxX - x, y: y) : NSPoint(x: x, y: y) }
             let arrow = NSBezierPath()
-            arrow.move(to: NSPoint(x: sw.minX - 26, y: rowMidY))
-            arrow.line(to: NSPoint(x: sw.minX - 6, y: rowMidY))
-            arrow.move(to: NSPoint(x: sw.minX - 12, y: rowMidY + 5))
-            arrow.line(to: NSPoint(x: sw.minX - 6, y: rowMidY))
-            arrow.line(to: NSPoint(x: sw.minX - 12, y: rowMidY - 5))
+            arrow.move(to: pt(sw.minX - 26, rowMidY))
+            arrow.line(to: pt(sw.minX - 6, rowMidY))
+            arrow.move(to: pt(sw.minX - 12, rowMidY + 5))
+            arrow.line(to: pt(sw.minX - 6, rowMidY))
+            arrow.line(to: pt(sw.minX - 12, rowMidY - 5))
             arrow.lineWidth = 2
             NSColor.systemOrange.setStroke(); arrow.stroke()
         }

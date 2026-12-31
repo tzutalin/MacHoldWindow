@@ -10,7 +10,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let debugMenu = NSMenu(title: "Debug")
     private(set) var adoptItem: NSMenuItem!
     /// Back-to-front order.
-    private(set) var frames: [FrameController] = []
+    private(set) var frames: [FrameController] = [] {
+        didSet { arrangeOverview?.holdersChanged() }
+    }
     private var dragDetector: DragDetector?
     private var reRaiseDisabled = false
     private var pinTimer: Timer?
@@ -101,11 +103,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         newHolder(content: content)
     }
 
-    func newHolder(content: CGRect) {
+    @discardableResult
+    func newHolder(content: CGRect) -> FrameController {
         let frame = FrameController(content: content)
         frame.onClose = { [weak self] f in self?.frames.removeAll { $0 === f } }
         frame.onArrange = { [weak self] f in self?.showArrange(on: f.screen) }
         frames.append(frame)
+        return frame
     }
 
     // MARK: - Arrange Holders
@@ -117,13 +121,44 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         frames.filter { $0.isArrangeable && $0.screen == screen }
     }
 
-    /// Close first (nothing stale under a moved holder), then move, then create
-    /// (so a new empty holder can't catch a window mid-move).
-    func apply(_ plan: ArrangePlan<UUID>) {
+    /// Carries out the user's choice. Blocks are sized for the minimum sizes windows have
+    /// refused before. A window may refuse a size for the first time during this arrange, so
+    /// once the windows have settled, the blocks are fitted again if any minimum changed.
+    func arrange(_ request: ArrangeRequest) {
+        let before = minimums(request.order)
+        let created = apply(Arrangement.plan(order: request.order, count: request.count, shape: request.shape,
+                                             in: request.visible, minimums: before))
+        let ids = request.order.filter { id in frames.contains { $0.id == id } }.prefix(request.count)
+            + created.map(\.id)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self else { return }
+            let after = minimums(Array(ids))
+            guard after != before.filter({ ids.contains($0.key) }) else { return }
+            log.info("arrange: a window refused its block; fitting again")
+            apply(Arrangement.plan(order: Array(ids), count: request.count, shape: request.shape,
+                                   in: request.visible, minimums: after))
+        }
+    }
+
+    /// Runs a plan in the order close, move, create and returns the new holders. Closing only
+    /// releases windows (they stay where they are). Created holders are empty, and nothing
+    /// adopts a window except the user's own drag, so the order is not critical for safety;
+    /// it keeps the holder count from briefly exceeding the plan. A holder that has closed
+    /// since the plan was made is skipped.
+    @discardableResult
+    func apply(_ plan: ArrangePlan<UUID>) -> [FrameController] {
         for id in plan.closes { frames.first { $0.id == id }?.close() }
         for move in plan.moves { frames.first { $0.id == move.id }?.setContent(move.content, notify: true) }
-        for content in plan.creates { newHolder(content: content) }
+        let created = plan.creates.map { newHolder(content: $0) }
         log.info("arranged: moved \(plan.moves.count), created \(plan.creates.count), closed \(plan.closes.count)")
+        return created
+    }
+
+    /// Known minimum content sizes of these holders' windows (only those that refused a size).
+    private func minimums(_ ids: [UUID]) -> [UUID: CGSize] {
+        var result: [UUID: CGSize] = [:]
+        for f in frames where ids.contains(f.id) && f.minimumContent != .zero { result[f.id] = f.minimumContent }
+        return result
     }
 
     func showArrange(on screen: NSScreen?) {
@@ -133,10 +168,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         overview.itemsProvider = { [weak self] screen in
             (self?.arrangeableHolders(on: screen) ?? []).map {
                 ArrangeItem(id: $0.id, rect: $0.wholeRect, isEmpty: $0.isEmpty, isPinned: $0.isPinned,
-                            name: $0.displayName)
+                            name: $0.displayName, minimum: $0.minimumContent)
             }
         }
-        overview.onArrange = { [weak self] in self?.apply($0) }
+        overview.onArrange = { [weak self] in self?.arrange($0) }
         overview.show(on: screen)
     }
 
@@ -288,6 +323,14 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let alert = NSAlert()
         alert.messageText = L("Auto re-raise isn't possible on this Mac without stealing focus; click the holder's bar to bring the window forward.")
         alert.runModal()
+    }
+
+    /// Opening HoldWindow again (Finder, Launchpad, Spotlight) while it runs shows the
+    /// menu-bar menu at the pointer, so the app stays reachable when its icon is hidden
+    /// (menu bar full or behind the notch, or turned off in System Settings › Menu Bar).
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        statusItem.menu?.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+        return false
     }
 
     func applicationWillTerminate(_ notification: Notification) {

@@ -8,12 +8,22 @@ struct ArrangeItem {
     let isEmpty: Bool
     let isPinned: Bool
     let name: String
+    /// Smallest content size the window accepts (0 = none seen).
+    var minimum: CGSize = .zero
+}
+
+/// What the user chose: who fills which block, how many blocks and their shape, on which display.
+struct ArrangeRequest {
+    let order: [UUID]
+    let count: Int
+    let shape: ArrangeShape
+    let visible: CGRect
 }
 
 /// "Arrange Holders": pick a count and shape for one display, preview it, swap, then apply.
 @MainActor
 final class ArrangeOverviewWindow: NSObject, NSWindowDelegate {
-    var onArrange: ((ArrangePlan<UUID>) -> Void)?
+    var onArrange: ((ArrangeRequest) -> Void)?
     /// The holders that take part on a screen.
     var itemsProvider: ((NSScreen) -> [ArrangeItem])?
 
@@ -38,6 +48,9 @@ final class ArrangeOverviewWindow: NSObject, NSWindowDelegate {
     private var shape: ArrangeShape = .grid
 
     private static let previewWidth: CGFloat = 360
+    /// The app that was active before the overview took focus; it gets focus back on close.
+    private var previousApp: NSRunningApplication?
+    private var screenObserver: NSObjectProtocol?
 
     override init() {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 10),
@@ -48,7 +61,20 @@ final class ArrangeOverviewWindow: NSObject, NSWindowDelegate {
         window.level = .modalPanel   // above pinned holders (.floating), so the preview is never covered
         window.delegate = self
         window.contentView = buildContent()
+        applyLayoutDirection(window.contentView!)   // the display preview is a map and draws unmirrored
         preview.onSwap = { [weak self] a, b in self?.swap(a, b) }
+        screenObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.screensChanged() } }
+    }
+
+    var isVisible: Bool { window.isVisible }
+
+    /// Holders were created or closed while the overview is open: keep the user's order for
+    /// the ones still there and add the new ones, so Arrange never moves a holder that's gone.
+    func holdersChanged() {
+        guard window.isVisible, let screen else { return }
+        reload(visible: screen.visibleFrame, items: itemsProvider?(screen) ?? [])
     }
 
     /// (Re)targets the overview at `screen`, resetting count, shape and swaps, and brings it forward.
@@ -56,6 +82,8 @@ final class ArrangeOverviewWindow: NSObject, NSWindowDelegate {
         load(screen: screen, visible: screen.visibleFrame, items: itemsProvider?(screen) ?? [])
         rebuildDisplayPopup()
         center(on: screen.visibleFrame)
+        let front = NSWorkspace.shared.frontmostApplication
+        if !window.isVisible, front != .current { previousApp = front }
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
         NSApp.activate()   // our own app, so Return and Esc reach the window
@@ -99,8 +127,40 @@ final class ArrangeOverviewWindow: NSObject, NSWindowDelegate {
         refresh()
     }
 
-    private var plan: ArrangePlan<UUID> {
-        Arrangement.plan(order: order, count: count, shape: shape, in: visible)
+    /// Like `load`, but keeps the user's swaps, count and shape where they still apply.
+    private func reload(visible: CGRect, items: [ArrangeItem]) {
+        self.visible = visible
+        self.items = items
+        order = Arrangement.reconcile(order: order, current: Arrangement.initialOrder(items.map {
+            ArrangeHolder(id: $0.id, rect: $0.rect, isEmpty: $0.isEmpty, isPinned: $0.isPinned)
+        }))
+        counts = Arrangement.counts(in: visible)
+        if !counts.contains(count) { count = counts.last { $0 <= count } ?? counts.first ?? 1 }
+        refresh()
+        center(on: visible)
+    }
+
+    /// A display was added, removed or rearranged: follow ours, or move to the main one if it's gone.
+    private func screensChanged() {
+        guard window.isVisible else { return }
+        guard let old = screen, let current = Self.match(old) else {
+            if let main = NSScreen.main ?? NSScreen.screens.first { show(on: main) }
+            return
+        }
+        screen = current
+        rebuildDisplayPopup()
+        reload(visible: current.visibleFrame, items: itemsProvider?(current) ?? [])
+    }
+
+    /// The live NSScreen for the same display as `old` (screens are re-created on changes).
+    private static func match(_ old: NSScreen) -> NSScreen? {
+        let key = NSDeviceDescriptionKey("NSScreenNumber")
+        let id = old.deviceDescription[key] as? NSNumber
+        return NSScreen.screens.first { $0.deviceDescription[key] as? NSNumber == id }
+    }
+
+    private var minimums: [UUID: CGSize] {
+        Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0.minimum) })
     }
 
     private func refresh() {
@@ -128,7 +188,8 @@ final class ArrangeOverviewWindow: NSObject, NSWindowDelegate {
         closingLabel.isHidden = closing.isEmpty
 
         preview.visible = visible
-        preview.blocks = Arrangement.blocks(count: count, shape: shape, in: visible)
+        preview.blocks = Arrangement.blocks(order: order, count: count, shape: shape, in: visible,
+                                            minimums: minimums)
         preview.holderCount = min(order.count, count)
         preview.names = order.prefix(count).compactMap { names[$0] }
             + Array(repeating: L("New holder"), count: max(0, count - order.count))
@@ -166,9 +227,18 @@ final class ArrangeOverviewWindow: NSObject, NSWindowDelegate {
     }
 
     @objc private func arrange() {
-        let p = plan
+        let request = ArrangeRequest(order: order, count: count, shape: shape, visible: visible)
         window.close()
-        onArrange?(p)
+        onArrange?(request)
+    }
+
+    /// Hand focus back to the app the user was in before the overview opened. This undoes our
+    /// own activation in `show`, so it's the one other place we call `activate`.
+    func windowWillClose(_ notification: Notification) {
+        let previous = previousApp
+        previousApp = nil
+        guard NSApp.isActive, let previous, !previous.isTerminated else { return }
+        previous.activate()
     }
 
     @objc private func cancel() { window.close() }
@@ -241,8 +311,18 @@ final class ArrangeOverviewWindow: NSObject, NSWindowDelegate {
         root.orientation = .vertical
         root.alignment = .leading
         root.spacing = 16
-        root.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
         buttons.widthAnchor.constraint(equalTo: main.widthAnchor).isActive = true
-        return root
+        // Margins come from the container, not root.edgeInsets: a right-to-left stack
+        // applies its insets to the wrong side.
+        let container = NSView()
+        root.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(root)
+        NSLayoutConstraint.activate([
+            root.topAnchor.constraint(equalTo: container.topAnchor, constant: 20),
+            root.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -20),
+            root.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 20),
+            root.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -20),
+        ])
+        return container
     }
 }
